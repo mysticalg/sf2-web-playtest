@@ -172,10 +172,11 @@ window.SF2AIFINISHERS=(()=>{
    for(const id of result.contacts||[])contact('native:'+id);
    for(const t of move.contacts)if(t===age)contact('window:'+t);
    if(!state)return;
+   if(result.contactChain)move.contactChain=true;
    if(result.advance!==false)s.moveAge++;
    if(result.done||s.moveAge>=move.duration){
     if(c.tick<(s.hitstopUntil||0)){move.finishPending=true;return;}
-    host.finishMove?.(w,move);if(move.action.kind==='special'){s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion=d.Y>0?{vx:d.VX/256||0,vy:Math.min(0,d.VY/256||0)}:null;}if(!s.stageContacts&&move.action.kind==='normal'&&(s.whiffRetries||0)<3){s.whiffRetries=(s.whiffRetries||0)+1;if(!s.controlled&&move.action.section==='air')s.retryGround=true;s.phase='approach';s.phaseStart=c.tick;s.move=null;event('whiff-retry',{attempt:s.whiffRetries});return;}if(!s.stageContacts||s.stage===s.plan.buttons.length&&!s.finalStrike){const reason=s.stage===s.plan.buttons.length?'missing-special-contact':'missing-normal-contact';event(reason);host.aborted?.(reason);clear(reason,true);return;}
+    if(move.contactChain&&move.action.kind==='special')s.winnerMotion={y:w.Y/256,vy:Math.min(0,w.VY/256||0)};host.finishMove?.(w,move);if(move.action.kind==='special'){s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion=d.Y>0?{vx:d.VX/256||0,vy:Math.min(0,d.VY/256||0)}:null;}if(!s.stageContacts&&move.action.kind==='normal'&&(s.whiffRetries||0)<3){s.whiffRetries=(s.whiffRetries||0)+1;if(!s.controlled&&move.action.section==='air')s.retryGround=true;s.phase='approach';s.phaseStart=c.tick;s.move=null;event('whiff-retry',{attempt:s.whiffRetries});return;}if(!s.stageContacts||s.stage===s.plan.buttons.length&&!s.finalStrike){const reason=s.stage===s.plan.buttons.length?'missing-special-contact':'missing-normal-contact';event(reason);host.aborted?.(reason);clear(reason,true);return;}
     s.whiffRetries=0;s.retryGround=false;if(s.stage<s.plan.buttons.length){s.stage++;s.phase='approach';s.phaseStart=c.tick;}else{s.phase='settle';s.phaseStart=c.tick;host.pose(w,'win');event('settle');}
    }
   }

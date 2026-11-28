@@ -143,7 +143,11 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   if(pendingEcho){aiSpecialKOEcho(pendingEcho.owner,{special:true,projectile:!!pendingEcho.owner.FBON});pendingEcho=null;}
   return{duration:600,contacts:[],nativeSlot:p.cur,nativeName:p.anim.name,action,projectileOrder:new Map()};
  }
+ function contactChainReady(p,d){
+  return !!lastMove?.contactFinished&&finisher.view()?.phase==='combo'&&!d.AINativeHeld&&!d.AIFFHeld&&!d.CEHHV&&d.CETHV?.kind!=='held'&&!(d.CEBV?.phase===0);
+ }
  function animate(p,move,age,d){
+  if(contactChainReady(p,d))return{done:true,advance:false,contactChain:true};
   if(G.hfz>0){G.hfz--;return{advance:false};}
   const special=move.action.kind==='special';let keys=0;
   if(special&&p.MV?.style)lastMove.style=p.MV.style;
@@ -192,6 +196,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   const done=!attached&&!projectile&&p.ST!==1&&p.ST!==2&&p.ST!==11&&age>0;
   const selected=p.F.moves[move.action.index],escape=special&&(p.aiProfile==='vega'&&selected?.inp==='bb'||p.aiProfile==='belger'&&['vault','belger-hop','belger-retreat'].includes(selected?.style)||['escape','movement'].includes(selected?.role));
   if(done&&escape&&!move.escapeFollowup&&lastMove.contacts===0){move.escapeFollowup=true;return{};}
+  if(contactChainReady(p,d))return{done:true,contactChain:true};
   return{done:!special?(p.adone||p.ST!==1&&p.ST!==2):done};
  }
  const hurtPoses=new WeakMap();
@@ -226,7 +231,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   isCPU:p=>p.i===1&&!G.mode2p,
   begin,animate,
   travel:(w,d,dx)=>aiFinisherTravel(w,d,dx),
-  finishMove(p){if(lastMove)lastMove.finished={tick:G.tick,state:p.ST,slot:p.cur,entry:p.aidx,adone:p.adone,FBTK:p.FBTK,SPEND:p.SPEND,SPPH:p.SPPH};resetActor(p);},
+  finishMove(p,move){if(lastMove)lastMove.finished={tick:G.tick,state:p.ST,slot:p.cur,entry:p.aidx,adone:p.adone,FBTK:p.FBTK,SPEND:p.SPEND,SPPH:p.SPPH,contactChain:!!move.contactChain};const y=p.Y;if(move.contactChain&&p.fid===7)SF2CEDHALSIM.cancelOwner?.(G,p);resetActor(p);if(move.contactChain){p.Y=y;const d=p.opp;SF2CESPECIAL.interrupt(d);for(const k of ['CETHV','CEBV','CEHHV','CEPF'])delete d[k];}},
   position:(p,v)=>{p.X=Math.round(v.x*256);p.Y=Math.round(v.y*256);p.FACE=v.face;},
   lockVictim:(w,d,phase)=>phase!=='special'&&lastMove?.action.kind!=='special',
   remainingArt:(p,a)=>SF2AIFF.heldArt(p,a),
@@ -314,8 +319,11 @@ window.SF2AIFINISHERS.bindSF2=()=>{
    if(emitted>=3&&pending.every(b=>b.hit))return false;
   }return null;
  }
- function lastMoveFinal(p,target,current,impact){
-  if(finisher.view()?.phase!=='special')return false;
+ function lastMoveContact(p,target,current,impact){
+  if(lastMove?.action.kind==='normal'){
+   const second=p.anim?.normalDouble?.second,native=!isFFGuest(p)&&MHIT_CE[p.fid]?.[p.cur],sagat=p.fid===9&&[13,52].includes(p.cur)?3:null;
+   return ![second,native,sagat].some(n=>Number.isInteger(n)&&n>p.aidx);
+  }
   if(target)return target===current;
   const selected=p.F.moves[lastMove?.action.index],style=p.MV?.style||lastMove.style||selected?.style;
   if(impact?.kind==='grenade')return !impact.object.combo||impact.object.index===2;
@@ -341,6 +349,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   for(let i=0;i<entries.length;i++){if(i>=p.aidx)remaining+=entries[i][1];const b=entries[i][6];if(!found&&b?.[2]&&b[0]<=0)found=true;else if(!found)first+=entries[i][1];}
   return found&&p.FBTK+Math.max(1,remaining)+first>=end;
  }
+ function lastMoveFinal(p,target,current,impact){return finisher.view()?.phase==='special'&&lastMoveContact(p,target,current,impact);}
  // Finisher travel loops the scenery, so its camera is not constrained by the
  // ordinary stage walls. Fit source artwork and follow the pair, not an old crop.
  function centreCinema(render=false){
@@ -362,7 +371,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
  const burn=Object.values(SF2CESPECIALDATA.fighters[0]).find(a=>a.name==='ceSpecialBurn15350'),frames=burn.extraArt.map(a=>{const image=new Image();image.src=SF2CESPECIALDATA.images[a.images[0]];return{image,rect:a.rect};});
  return Object.assign(finisher,{
   withImpact(owner,metadata,resolve){const previous=impactContext;impactContext={owner,...metadata};try{return resolve();}finally{impactContext=previous;}},
-  damage(d,amount,effect){if(!protectedVictim(d))return false;if(amount>0){lastDamage=G.tick;lastMove&&(lastMove.contacts++);const w=d.opp,target=lastMove?.action.command,current=w.AIEvilKen?.adapter.heat.move,impact=impactContext?.owner===w?impactContext:null,final=lastMoveFinal(w,target,current,impact);if(lastMove&&lastMove.contactFrames.length<128)lastMove.contactFrames.push({tick:G.tick,slot:w.cur,entry:w.aidx,acc:w.acc,FBTK:w.FBTK,SPEND:w.SPEND,SPPH:w.SPPH,final,impact:impact?{kind:impact.kind,index:impact.object.index,order:lastMove.projectileOrder?.get(impact.object)}:null,attack:impact?.box||boxw(w,4),hurt:[0,1,2].map(k=>boxw(d,k))});finisher.notify(w,d,++contactSerial,{final});}d.HP=1;d.HPD=0;return true;},
+  damage(d,amount,effect){if(!protectedVictim(d))return false;if(amount>0){lastDamage=G.tick;lastMove&&(lastMove.contacts++);const w=d.opp,target=lastMove?.action.command,current=w.AIEvilKen?.adapter.heat.move,impact=impactContext?.owner===w?impactContext:null,final=lastMoveFinal(w,target,current,impact),last=lastMoveContact(w,target,current,impact);if(lastMove)lastMove.contactFinished=last;if(lastMove&&lastMove.contactFrames.length<128)lastMove.contactFrames.push({tick:G.tick,slot:w.cur,entry:w.aidx,acc:w.acc,FBTK:w.FBTK,SPEND:w.SPEND,SPPH:w.SPPH,final,last,impact:impact?{kind:impact.kind,index:impact.object.index,order:lastMove.projectileOrder?.get(impact.object)}:null,attack:impact?.box||boxw(w,4),hurt:[0,1,2].map(k=>boxw(d,k))});finisher.notify(w,d,++contactSerial,{final});}d.HP=1;d.HPD=0;return true;},
   nativeMove:()=>lastMove?{...lastMove,action:{...lastMove.action}}:null,
   previewContactWindow:(p,metadata)=>lastMoveFinal(p,lastMove?.action.command,p.AIEvilKen?.adapter.heat.move,metadata||(impactContext?.owner===p?impactContext:null)),
   sourceBox(p,k){const selected=p.AIFinishPose;if(!protectedVictim(p)||k>2||!selected||!(p.AIFFHeld||p.CETHV||p.CEBV))return undefined;const b=p.F.anims[selected.slot].ents[selected.entry][2+k];return b?.[2]?[(p.FACE?-b[0]:b[0])+p.X/256,b[1]+p.Y/256,b[2],b[3]]:null;},
