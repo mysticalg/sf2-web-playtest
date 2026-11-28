@@ -17,7 +17,7 @@ window.SF2AIFINISHERS=(()=>{
   const sweep=buttons.indexOf(5);[buttons[sweep],buttons[5]]=[buttons[5],buttons[sweep]];
   return{hits,buttons,exceptional};
  }
- function comboPace(progress){const t=clamp(progress,0,1);return .8+1.2*t*t;}
+ function comboPace(progress){const t=clamp(progress,0,1);return .8+2.2*t*t;}
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  function hull(points){const a=points.sort((p,q)=>p[0]-q[0]||p[1]-q[1]),cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),lo=[],hi=[];for(const p of a){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}for(let i=a.length-1;i>=0;i--){const p=a[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}lo.pop();hi.pop();return lo.concat(hi);}
  function copyArt(art){if(!art?.image||!art.rect)return null;const r=art.rect,c=canvas(r[2],r[3]);c.getContext('2d').drawImage(art.image,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return{...art,image:c,rect:[0,0,r[2],r[3],r[4],r[5]]};}
@@ -129,6 +129,12 @@ window.SF2AIFINISHERS=(()=>{
   }
   function section(){const s=state;if(s.rotation?.[s.stage]?.kind==='special'||s.stage===s.plan.buttons.length)return 'special';if(s.controlled)return s.posture==='airborne'?'air':s.posture;if(s.stage<5)return 'ground';if(s.stage===5)return 'launch';return (s.winnerMotion?.y||0)>0?'air':'ground';}
   function contactInterval(){return state.plan.exceptional&&state.stage/state.plan.buttons.length>=.75?3:10;}
+  function refreshRotation(){
+   const s=state,a=s.rotation?.[s.stage],[w]=actors();if(!a?.rotation||host.valid?.(w,a)!==false)return;
+   const available=(host.rotationMoves?.(w,s.moves)||s.moves).filter(m=>host.valid?.(w,m)!==false),replacement=available.length?available[hash(s.id,s.stage)%available.length]:null;
+   s.rotation[s.stage]=replacement?{kind:'special',...replacement,strength:replacement.strength??2,rotation:true}:{kind:'normal',button:s.plan.buttons[s.stage]};
+   event('rotation-availability',{stage:s.stage,from:a.index??null,to:replacement?.index??null});
+  }
   function action(){const s=state;return s.stage<s.plan.buttons.length?{...(s.rotation?.[s.stage]||{kind:'normal',button:s.plan.buttons[s.stage]}),section:section()}:{kind:'special',...s.request};}
   // Direction edges are sampled once per scene tick, before native moves consume KEYS.
   function steer(keys){
@@ -221,11 +227,11 @@ window.SF2AIFINISHERS=(()=>{
    // of the next contact remains gated by the 10/3-tick cadence. The selected
    // special advances once per tick, including its native projectiles/grabs.
    if(state&&['approach','combo'].includes(state.phase)&&!(s.phase==='combo'&&s.move?.action.kind==='special')){
-    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=s.plan.exceptional&&progress>=.75?8:comboPace(progress);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+speed;
+    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=s.plan.exceptional&&progress>=.75?comboPace(progress)+(8-comboPace(progress))*clamp((progress-.75)/.25,0,1):comboPace(progress);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+speed;
     let steps=Math.min(8,Math.floor(s.normalBudget));s.normalBudget-=steps;
     while(state&&steps-->0&&['approach','combo'].includes(state.phase)){
      if(s.phase==='approach'){
-      applyPosture();const next=action(),f=flight(),dir=w.X/256<s.anchor.x?1:-1,target=s.anchor.x-dir*(host.gap?.(w,d,next)??44),x=w.X/256,delta=target-x,travel=4+6*progress*progress;
+      applyPosture();refreshRotation();const next=action(),f=flight(),dir=w.X/256<s.anchor.x?1:-1,target=s.anchor.x-dir*(host.gap?.(w,d,next)??44),x=w.X/256,delta=target-x,travel=4+6*progress*progress;
       host.position(w,{x:x+clamp(delta,-travel,travel),y:f.winner,face:dir>0?1:0});host.pose(w,f.winner>0?'jump':s.controlled&&s.posture==='crouching'?'crouch':Math.abs(delta)>travel?'walk':'idle');
       host.position(d,{...s.anchor,y:f.victim});
       const flightReady=next.kind==='special'||s.retryGround?f.winner===0&&f.victim===0:f.aligned;
