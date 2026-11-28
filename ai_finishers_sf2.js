@@ -245,14 +245,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   start(w){if(AC&&!muted)try{aiFinalHitBuffer(w);}catch{}const v=SF2CECAMERA.state;cinema={started:G.tick,fromCam:G.cam,fromWidth:aiViewWidth(),cam:G.cam,width:aiViewWidth(),panY:0,inset:G.AICamera?.inset||0,vertical:{...v,video:{...v.video}},frame:null};AI_SKO_VIEW=null;},
   camera(w,active,meta={}){
    AI_SKO_VIEW=null;if(!active){cinema=null;return;}if(!cinema||!['approach','combo','special','settle'].includes(meta.phase))return;
-   const f=measureFraming(false);if(!f)return;const room=aiRoom(),v=cinema.vertical;
-   // Keep the captured projection. Expand only when a fighter reaches its bounds.
-   const required=Math.min(room.right-room.left,Math.max(cinema.width,f.right-f.left+16,(f.top-f.bottom+16)*W/(H-56)));
-   cinema.width=Math.max(cinema.width,required);
-   const zoom=W/cinema.width,top=GROUND+zoom*(v.main-f.top),bottom=GROUND+zoom*(v.main-f.bottom);cinema.panY=Math.max(56-top,Math.min(H-8-bottom,cinema.panY));
-   const lo=Math.max(room.left,f.right+8+cinema.inset-cinema.width),hi=Math.min(room.right-cinema.width,f.left-8+cinema.inset);
-   if(lo<=hi)cinema.cam=Math.max(lo,Math.min(hi,cinema.cam));
-   cinema.cam=Math.max(room.left,Math.min(room.right-cinema.width,cinema.cam));cinema.frame=f;
+   centreCinema(false);
   },
   // SF2ENDCE[8].mus = 0x8c: original CE boss-ending march, not stage BGM.
   banner(text){banner=text;if(text&&savedMusic===null){savedMusic=MUS;music(0x8c);}},
@@ -348,6 +341,18 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   for(let i=0;i<entries.length;i++){if(i>=p.aidx)remaining+=entries[i][1];const b=entries[i][6];if(!found&&b?.[2]&&b[0]<=0)found=true;else if(!found)first+=entries[i][1];}
   return found&&p.FBTK+Math.max(1,remaining)+first>=end;
  }
+ // Finisher travel loops the scenery, so its camera is not constrained by the
+ // ordinary stage walls. Fit source artwork and follow the pair, not an old crop.
+ function centreCinema(render=false){
+  if(!cinema||G.scene!=='fight')return;
+  const f=measureFraming(render);if(!f)return;
+  const safeTop=56,safeBottom=H-8,padding=12;
+  cinema.width=Math.max(cinema.width,f.right-f.left+padding*2,(f.top-f.bottom+padding*2)*W/(safeBottom-safeTop));
+  const zoom=W/cinema.width,v=cinema.vertical;
+  cinema.cam=(f.left+f.right)/2+cinema.inset-cinema.width/2;
+  cinema.panY=(safeTop+safeBottom)/2-GROUND-zoom*(v.main-(f.top+f.bottom)/2);
+  cinema.frame=f;
+ }
  function measureFraming(render=false){
   const state=finisher.view();if(!state||G.scene!=='fight')return null;const actors=render?SF2CECAMERA.poses||P:P,bounds=[];
   for(const p of actors){if(finisher.hidden(p))continue;const r=finisher.art(p,nativeArt(p)).rect,x=p.X/256,y=p.Y/256,left=x+(p.FACE?-r[4]-r[2]:r[4]);bounds.push({left,right:left+r[2],top:y-r[5],bottom:y-r[5]-r[3]});}
@@ -366,6 +371,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   counter:()=>{const s=finisher.info();return s.contacts&&s.phase!=='result'?s.contacts+' HIT'+(s.contacts===1?'':'S'):'';},
   framing:()=>cinema&&G.scene==='fight'?cinema.frame:null,
   cameraLock:()=>cinema&&G.scene==='fight'?cinema:null,
+  refreshCamera:()=>centreCinema(true),
   focus:()=>null,
   drawFire(ctx,camera,ground){if(!fire)return;const age=G.tick-fire.tick;if(age>=24)return;const a=frames[Math.floor(age/2)%frames.length];if(!a.image.complete)return;ctx.save();ctx.globalAlpha=.9;spr(a.image,a.rect,fire.x-camera,ground-12,0);ctx.restore();},
   drawResult(ctx){if(G.scene!=='win'||!finisher.retained()||!portrait)return;const s=finisher.view();ctx.save();if(s.winner===1){ctx.translate(W,0);ctx.scale(-1,1);}ctx.beginPath();ctx.rect(0,16,192,144);ctx.clip();for(const offset of[18,12,6]){ctx.globalAlpha=.7-offset/40;ctx.drawImage(portrait,offset+Math.round(Math.sin(G.tick/9)),16);}ctx.globalAlpha=1;ctx.drawImage(portrait,0,16);ctx.restore();},
