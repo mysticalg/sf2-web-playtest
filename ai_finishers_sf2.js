@@ -176,7 +176,12 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   }
   if(VER.cur==='CE')SF2CEPROJECTILES.stepEffects({tick:G.tick});
   SF2CEDHALSIM.objects(G,P,{hit:ceYogaHit,fire:ceYogaCollision,visible:ceObjectVisible});
+  // Finisher attacks retain their source animation and forward travel, but
+  // recoil must not carry the attacker away from the next real contact.
+  const attackX=p.X,attackDirection=p.FACE?1:-1;p.KB=0;
   if(move.action.section==='air'){animstep(p);}else update(p);if(special)stepProtectedVictim(d);clampx(p);
+  if((p.X-attackX)*attackDirection<0)p.X=attackX;
+  p.KB=0;
   const frame=p.cur+':'+p.aidx;if(lastMove.sourceFrames.length<128&&!lastMove.sourceFrames.includes(frame))lastMove.sourceFrames.push(frame);
   if(special&&p.AIHeroMove?.style==='wall'&&p.AIHeroMove.phase==='dive'&&!move.wallAimed){
    const attack=p.anim.ents.find(e=>e[6]?.[2])?.[6],head=boxw(d,0),sign=p.FACE?1:-1;if(attack&&head){let elapsed=0,activeEnd=0;for(const e of p.anim.ents){elapsed+=e[1];if(e[6]?.[2])activeEnd=elapsed;}const y=Math.max(0,head[1]-attack[1]),height=Math.max(0,p.Y/256-y),vy=p.VY/256,ay=Math.max(.1,p.AY/256),ticks=Math.max(8,Math.min(60,(vy+Math.sqrt(vy*vy+2*ay*height))/ay,activeEnd?activeEnd-3:60)),target=head[0]-(p.FACE?-attack[0]:attack[0]);p.VX=Math.round(sign*Math.max(0x200,Math.min(0x1600,Math.abs(target-p.X/256)/ticks*256)));lastMove.wallAim={vx:p.VX,ticks,target};}move.wallAimed=true;
