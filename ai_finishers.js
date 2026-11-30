@@ -17,7 +17,7 @@ window.SF2AIFINISHERS=(()=>{
   const sweep=buttons.indexOf(5);[buttons[sweep],buttons[5]]=[buttons[5],buttons[sweep]];
   return{hits,buttons,exceptional};
  }
- function comboPace(progress,contacts=0){const t=clamp(progress,0,1);return 1+2*t*t+contacts*.01;}
+ function comboPace(progress,contacts=0){const t=clamp(progress,0,1);return Math.pow(14,t*t)+contacts*.01;}
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  function hull(points){const a=points.sort((p,q)=>p[0]-q[0]||p[1]-q[1]),cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),lo=[],hi=[];for(const p of a){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}for(let i=a.length-1;i>=0;i--){const p=a[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}lo.pop();hi.pop();return lo.concat(hi);}
  function copyArt(art){if(!art?.image||!art.rect)return null;const r=art.rect,c=canvas(r[2],r[3]);c.getContext('2d').drawImage(art.image,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return{...art,image:c,rect:[0,0,r[2],r[3],r[4],r[5]]};}
@@ -246,7 +246,7 @@ window.SF2AIFINISHERS=(()=>{
    // of the next contact remains gated by the 10/3-tick cadence. The selected
    // special advances once per tick, including its native projectiles/grabs.
    if(state&&['approach','combo'].includes(state.phase)&&!(s.phase==='combo'&&s.move?.action.kind==='special')){
-    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=comboPace(progress,s.contacts);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+speed;
+    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=comboPace(progress,s.contacts);s.normalSpeed=Math.max(s.normalSpeed||1,speed);s.normalBudget=(s.normalBudget||0)+s.normalSpeed;
     let steps=Math.floor(s.normalBudget);s.normalBudget-=steps;
     while(state&&steps-->0&&['approach','combo'].includes(state.phase)){
      if(s.phase==='approach'){
@@ -281,7 +281,7 @@ window.SF2AIFINISHERS=(()=>{
    else for(const p of s.pieces)paintPart(ctx,p.part,p.x-camera,ground-p.y,p.face,1,p.angle);
    ctx.restore();
   }
-  function info(){if(!state)return{active:false,phase:'idle'};const s=state,c=context();return{active:active(),id:s.id,phase:s.phase,section:section(),posture:s.controlled?s.posture:(section()==='air'?'airborne':'standing'),requestedPosture:s.requestedPosture,controlled:!!s.controlled,exceptional:s.plan.exceptional,travel:s.travel||0,travelDirection:s.travelDirection??null,contactInterval:contactInterval(),winner:s.winner,victim:s.victim,age:c.tick-s.started,stage:s.stage,moveAge:s.moveAge??0,hitstop:Math.max(0,(s.hitstopUntil||0)-c.tick),contacts:s.contacts,stageContacts:s.stageContacts||0,targetHits:s.plan.hits,actions:s.rotation?.map(a=>({...a}))||[],normalSpeed:s.normalSpeed??2,queuedInputs:s.inputQueue?.length||0,normalOrder:s.plan.buttons.slice(),request:s.request?{...s.request}:null,parts:s.pieces.map(p=>({name:p.part.name,pixels:p.part.pixels,x:p.x,y:p.y,rest:p.rest})),removed:[...s.removed].map(id=>PARTS[id]),trails:s.trails.length,emitters:s.emitters.length,completed:s.completed,sourcePixels:s.parts?.pixelCount||0,events:s.events.map(e=>({...e}))};}
+  function info(){if(!state)return{active:false,phase:'idle'};const s=state,c=context();return{active:active(),id:s.id,phase:s.phase,section:section(),posture:s.controlled?s.posture:(section()==='air'?'airborne':'standing'),requestedPosture:s.requestedPosture,controlled:!!s.controlled,exceptional:s.plan.exceptional,travel:s.travel||0,travelDirection:s.travelDirection??null,contactInterval:contactInterval(),winner:s.winner,victim:s.victim,age:c.tick-s.started,stage:s.stage,moveAge:s.moveAge??0,hitstop:Math.max(0,(s.hitstopUntil||0)-c.tick),contacts:s.contacts,stageContacts:s.stageContacts||0,targetHits:s.plan.hits,actions:s.rotation?.map(a=>({...a}))||[],normalSpeed:s.normalSpeed??1,queuedInputs:s.inputQueue?.length||0,normalOrder:s.plan.buttons.slice(),request:s.request?{...s.request}:null,parts:s.pieces.map(p=>({name:p.part.name,pixels:p.part.pixels,x:p.x,y:p.y,rest:p.rest})),removed:[...s.removed].map(id=>PARTS[id]),trails:s.trails.length,emitters:s.emitters.length,completed:s.completed,sourcePixels:s.parts?.pixelCount||0,events:s.events.map(e=>({...e}))};}
   function notify(winner,victim,id,meta={}){if(!active()||!state||!['combo','special'].includes(state.phase)||winner.i!==state.winner||victim.i!==state.victim)return false;contact('actual:'+id,meta.final!==false);return true;}
   function fragmentBounds(){return state?.pieces.map(p=>{const sin=Math.sin(p.angle),cos=Math.cos(p.angle),sign=p.face?-1:1,points=p.part.hull.map(q=>[p.x+cos*q[0]*sign-sin*q[1],p.y-sin*q[0]*sign-cos*q[1]]);return{left:Math.min(...points.map(q=>q[0])),right:Math.max(...points.map(q=>q[0])),bottom:Math.min(...points.map(q=>q[1])),top:Math.max(...points.map(q=>q[1]))};})||[];}
   function blocksRound(){if(!active())return false;const[w]=actors();if(w?.HP<=0){clear('winner-ko');return false;}return true;}

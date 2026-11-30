@@ -115,3 +115,8 @@ The ordinary AI jump-kick/juggle route inherited a14-update impact freeze. That 
 ## 0.1.162 calmer automatic playback
 
 User playtesting found161 too fast. The automatic normal-animation budget now starts at1 step per scene tick, rises toward3, and gains0.01 per confirmed contact rather than0.15. The forced two-step minimum is removed. There is still no fixed hit interval or substep ceiling, and fresh player attacks still extend the chain. Full special sequences, paired victim reach and the ordinary AI juggle pause reduction are unchanged. This tunes authored death-combo playback only, not the normal game clock.
+
+
+## 0.1.163 accelerating bounce rhythm
+
+The user clarified that the combo should reach the former fast speed gradually, like a bouncing ball, rather than remain slow. Automatic normal playback now follows14^(progress squared), starting at1 and reaching14 near the end, plus0.01 per confirmed contact. Progression cannot lower a previously reached rate when the player inserts another move. The opening half remains below3 steps/update; the last section accelerates strongly. There is no fixed contact interval or hard substep ceiling. Full multihit specials retain their existing source clock and final-hit completion.
