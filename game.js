@@ -2615,7 +2615,7 @@ let aiSceneryLayer=-1;
 // Keep the original sampler/projection; fractional coverage can differ by one
 // colour unit at a viewport edge (recorded separately from simulation parity).
 // China source planes/props share its already cached paving path.
-function fimgKind(kind,im,...args){const state=ceFadeState(),out=state?SF2CEFADE.image(im,state,kind):im;if(out){const shade=aiEnabled()&&aiSceneryLayer>=0&&cx.filter!=='none'&&(G.stage===7||args.every(Number.isInteger)||args.length===8&&args[2]===args[6]&&args[3]===args[7]||G.stage===5&&aiSceneryLayer>=2)?SF2AISCENE.nativeShade(out,cx.filter,out instanceof HTMLCanvasElement&&!window.SF2CESTAGEANIMATIONS?.isSnapshot?.(out)?G.tick:null):null;if(shade){cx.save();cx.filter='none';cx.drawImage(shade,...args);cx.restore();}else cx.drawImage(out,...args);if(aiEnabled()&&aiSceneryLayer>=0)SF2AIWEATHER.paintLights(cx,SF2AIWEATHER.lightLayers(G.stage,aiSceneryLayer,im,G.round),args,G.tick);}}
+function fimgKind(kind,im,...args){const state=ceFadeState(),out=state?SF2CEFADE.image(im,state,kind):im;if(out){const shade=aiEnabled()&&aiSceneryLayer>=0&&cx.filter!=='none'&&(G.stage===7||args.every(Number.isInteger)||args.length===8&&args[2]===args[6]&&args[3]===args[7]||G.stage===5&&aiSceneryLayer>=2)?SF2AISCENE.nativeShade(out,cx.filter,out instanceof HTMLCanvasElement&&!window.SF2CESTAGEANIMATIONS?.isSnapshot?.(out)&&!window.SF2CECAMERA?.isSnapshot?.(out)?G.tick:null):null;if(shade){cx.save();cx.filter='none';cx.drawImage(shade,...args);cx.restore();}else cx.drawImage(out,...args);if(aiEnabled()&&aiSceneryLayer>=0)SF2AIWEATHER.paintLights(cx,SF2AIWEATHER.lightLayers(G.stage,aiSceneryLayer,im,G.round),args,G.tick);}}
 
 function fimg(im,...args){fimgKind('scroll',im,...args);}
 

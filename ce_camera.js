@@ -3,7 +3,7 @@
 'use strict';
 (()=>{
  const D=window.SF2CECAMERADATA,decode=url=>{const im=new Image();im.src=url;return im;},stages=D.stages.map(s=>({...s,layers:s.layers.map(l=>({...l,im:decode(l.top)}))})),ryu=D.ryu.map(p=>({...p,im:decode(p.top)}));
- const ready=Promise.all([...stages.flatMap(s=>s.layers.map(l=>l.im)),...ryu.map(p=>p.im)].map(im=>im.decode())),pads=new WeakMap();
+ const ready=Promise.all([...stages.flatMap(s=>s.layers.map(l=>l.im)),...ryu.map(p=>p.im)].map(im=>im.decode())),pads=new WeakMap(),snapshots=new WeakSet();
  let state,poses=null;
  function reset(){state={main:0,near:0,far:0,delta:0,direction:0,video:{main:0,near:0,far:0}};poses=null;}
  function controller(s,rawY,ignore,gates,bounds){
@@ -18,9 +18,9 @@
  }
  function step(stage,players,gates={}){state.video={main:state.main,near:state.near,far:state.far};const s=stages[stage];state.delta=0;controller(state,players.map(p=>40+(p.Y>>8)),players.map(p=>!!p.CECameraIgnore),gates,s);if(!gates.shake){state.near=parallax(state.near,s.types[0],state.delta,state.main,true);state.far=parallax(state.far,s.types[2],state.delta,state.main,false);}return state;}
  function offset(stage,index){const v=stage===2&&index<3?state.video:state;const L=stages[stage].layers[index].nativeLayer;if(stage===0&&index===4)return state.far>>16;return L===1?v.near>>16:L===3?(v.far>>16)+(stage===4?(window.SF2CESTAGEBOAT?.offset||0):0):v.main;}
- function pad(base,top,key,paint){let rows=pads.get(base);if(!rows){rows=new Map();pads.set(base,rows);}if(rows.has(key))return rows.get(key);if(!top.complete||!(base.width||base.naturalWidth))return base;const c=document.createElement('canvas');c.width=base.naturalWidth||base.width;c.height=256;const x=c.getContext('2d');x.drawImage(top,0,0);x.drawImage(base,0,32);if(paint)paint(x);rows.set(key,c);return c;}
+ function pad(base,top,key,paint){let rows=pads.get(base);if(!rows){rows=new Map();pads.set(base,rows);}if(rows.has(key))return rows.get(key);if(!top.complete||!(base.width||base.naturalWidth))return base;const c=document.createElement('canvas');c.width=base.naturalWidth||base.width;c.height=256;const x=c.getContext('2d');x.drawImage(top,0,0);x.drawImage(base,0,32);if(paint)paint(x);snapshots.add(c);rows.set(key,c);return c;}
  function image(stage,index,base,tick){return pad(base,stages[stage].layers[index].im,stage+':'+index,ctx=>window.SF2CESTAGEANIMATIONS?.top(stage,index,ctx,tick));}
  function padRyu(index,base){return pad(base,ryu[index-3].im,'ryu:'+index);}
  function latch(players){poses=players.map(p=>({...p,CECLAW:p.CECLAW?{...p.CECLAW}:undefined}));}
- reset();window.SF2CECAMERA={ready,reset,controller,parallax,step,offset,image,padRyu,latch,get poses(){return poses;},get state(){return state;},data:D};
+ reset();window.SF2CECAMERA={ready,reset,controller,parallax,step,offset,image,padRyu,isSnapshot:image=>snapshots.has(image),latch,get poses(){return poses;},get state(){return state;},data:D};
 })();
