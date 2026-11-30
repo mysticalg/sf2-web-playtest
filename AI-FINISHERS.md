@@ -110,3 +110,8 @@ Fresh normal buttons, command motions and special shortcuts during the chain que
 Focused central and edge chains cover both facings, source contact rectangles, eleven observed Ken heavy whirlwind contacts, both uppercut active-pose contacts and full landing. Controlled final-round fixtures are not full natural Arcade runs.
 
 The ordinary AI jump-kick/juggle route inherited a14-update impact freeze. That AI-only juggle hold is now two updates. WW/CE timing and other combat remain unchanged. The nearest-offset planner is checked against360 former search results. World canvas backing capacity is retained while its logical dimensions and clip remain unchanged;88 all-stage static views retain identical pixels. The paced software-renderer profile still exceeds a60fps frame budget in some views; reducing allocations is not a universal framerate guarantee.
+
+
+## 0.1.162 calmer automatic playback
+
+User playtesting found161 too fast. The automatic normal-animation budget now starts at1 step per scene tick, rises toward3, and gains0.01 per confirmed contact rather than0.15. The forced two-step minimum is removed. There is still no fixed hit interval or substep ceiling, and fresh player attacks still extend the chain. Full special sequences, paired victim reach and the ordinary AI juggle pause reduction are unchanged. This tunes authored death-combo playback only, not the normal game clock.

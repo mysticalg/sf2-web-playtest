@@ -17,7 +17,7 @@ window.SF2AIFINISHERS=(()=>{
   const sweep=buttons.indexOf(5);[buttons[sweep],buttons[5]]=[buttons[5],buttons[sweep]];
   return{hits,buttons,exceptional};
  }
- function comboPace(progress,contacts=0){const t=clamp(progress,0,1);return 2+8*t*t+contacts*.15;}
+ function comboPace(progress,contacts=0){const t=clamp(progress,0,1);return 1+2*t*t+contacts*.01;}
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  function hull(points){const a=points.sort((p,q)=>p[0]-q[0]||p[1]-q[1]),cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),lo=[],hi=[];for(const p of a){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}for(let i=a.length-1;i>=0;i--){const p=a[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}lo.pop();hi.pop();return lo.concat(hi);}
  function copyArt(art){if(!art?.image||!art.rect)return null;const r=art.rect,c=canvas(r[2],r[3]);c.getContext('2d').drawImage(art.image,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return{...art,image:c,rect:[0,0,r[2],r[3],r[4],r[5]]};}
@@ -246,7 +246,7 @@ window.SF2AIFINISHERS=(()=>{
    // of the next contact remains gated by the 10/3-tick cadence. The selected
    // special advances once per tick, including its native projectiles/grabs.
    if(state&&['approach','combo'].includes(state.phase)&&!(s.phase==='combo'&&s.move?.action.kind==='special')){
-    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=comboPace(progress,s.contacts);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+Math.max(2,speed);
+    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=comboPace(progress,s.contacts);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+speed;
     let steps=Math.floor(s.normalBudget);s.normalBudget-=steps;
     while(state&&steps-->0&&['approach','combo'].includes(state.phase)){
      if(s.phase==='approach'){
