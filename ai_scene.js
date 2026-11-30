@@ -13,6 +13,7 @@ window.SF2AISCENE=(()=>{
   const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;if(!c.width||!c.height)return null;
   const x=c.getContext('2d');x.filter=filter;x.drawImage(im,0,0);cache.set(filter,{image:c,revision});if(index>=0)shadedRecent.splice(index,1);shadedRecent.push({cache,key:filter});if(shadedRecent.length>16){const old=shadedRecent.shift();old.cache.delete(old.key);}return c;
  }
+ function drawShaded(ctx,im,...args){const shade=ctx.filter&&ctx.filter!=='none'?nativeShade(im,ctx.filter):null;if(!shade){ctx.drawImage(im,...args);return;}ctx.save();ctx.filter='none';ctx.drawImage(shade,...args);ctx.restore();}
  const indiaWalls=new Map();
  function wallFrame(filter){
   if(indiaWalls.has(filter))return indiaWalls.get(filter);
@@ -101,7 +102,7 @@ window.SF2AISCENE=(()=>{
    ctx.save();ctx.filter='none';ctx.beginPath();ctx.rect(0,top,width,Math.max(0,d.floorY+frontY-top));ctx.clip();ctx.drawImage(farFrame,far,-768+farY,1024*farScale,1024);ctx.restore();
    // Admit only new roof caps above the source cut. Existing people, signs,
    // pole, original facades and paving always come from the native planes.
-   ctx.save();ctx.filter='none';ctx.beginPath();ctx.rect(0,top,width,Math.max(0,-48+frontY-top));ctx.clip();ctx.drawImage(frontFrame,front,-768+frontY,1024*frontScale,1024);ctx.restore();ctx.drawImage(d.images.top,front,-48+frontY,1024*frontScale,16);
+   ctx.save();ctx.filter='none';ctx.beginPath();ctx.rect(0,top,width,Math.max(0,-48+frontY-top));ctx.clip();ctx.drawImage(frontFrame,front,-768+frontY,1024*frontScale,1024);ctx.restore();drawShaded(ctx,d.images.top,front,-48+frontY,1024*frontScale,16);
   }
  }
  const kenSkyCaps=new WeakMap();
@@ -113,13 +114,13 @@ window.SF2AISCENE=(()=>{
   // harbour as one panorama at wide zoom, including its single distant boat.
   // Dock paving retains its original row scroll in stageLayer.
   const sourceWidth=Math.min(width,564),source=Math.min(696-sourceWidth,Math.round(132+logical/384*(564-sourceWidth)));
-  ctx.drawImage(im,source,16,sourceWidth,176,0,edge,width,176);
+  drawShaded(ctx,im,source,16,sourceWidth,176,0,edge,width,176);
   if(top<edge){
    // Reflect the matching sky edge, removing the distant flag from the cap
    // so the added headroom never contains an upside-down second boat/flag.
    let sky=kenSkyCaps.get(im);if(!sky){sky=document.createElement('canvas');sky.width=564;sky.height=48;const g=sky.getContext('2d');g.drawImage(im,132,16,564,48,0,0,564,48);g.clearRect(456,0,44,48);g.drawImage(im,460,16,44,48,456,0,44,48);kenSkyCaps.set(im,sky);}
    ctx.save();ctx.translate(0,edge);ctx.scale(1,-1);
-   ctx.drawImage(sky,source-132,0,sourceWidth,48,0,0,width,edge-top);ctx.restore();
+   drawShaded(ctx,sky,source-132,0,sourceWidth,48,0,0,width,edge-top);ctx.restore();
   }
  }
  function guileSky(ctx,cam,width,top,registration){
@@ -131,7 +132,8 @@ window.SF2AISCENE=(()=>{
   // The generic painted extension has a different sunset and makes a seam.
   const source=map.mapX(3,0,registration?.camera??cam,-32)-(registration?.inset||0);
   let sx=((source%im.naturalWidth)+im.naturalWidth)%im.naturalWidth,dx=0;
-  while(dx<width){const w=Math.min(im.naturalWidth-sx,width-dx);ctx.drawImage(im,sx,0,w,1,dx,top,w,height);dx+=w;sx=0;}
+  const sky=ctx.filter==='none'?im:nativeShade(im,ctx.filter);ctx.save();ctx.filter='none';
+  while(dx<width){const w=Math.min(im.naturalWidth-sx,width-dx);ctx.drawImage(sky,sx,0,w,1,dx,top,w,height);dx+=w;sx=0;}ctx.restore();
  }
  function draw(ctx,stage,cam,width,top,height,room,filter,registration){
   if(!image.complete||!image.naturalWidth)return;
@@ -141,18 +143,20 @@ window.SF2AISCENE=(()=>{
   if(stage===5){nativeMaterials(ctx,stage,cam,width,top,height,registration);ctx.restore();return;}
   // Fixed world-space panel: the native scene remains on top at its original coordinates.
   const worldHeight=span*1.5,origin=200-worldHeight*2/3,bottom=origin+worldHeight;
+  const panel=filter!=='none'?nativeShade(image,filter):image;ctx.save();ctx.filter='none';
   for(let x=room.left+Math.floor((cam-room.left)/span)*span;x<cam+width;x+=span){
-   const dx=x-cam;ctx.drawImage(image,sx+1,sy+1,sw-2,sh-2,dx,origin,span,worldHeight);
-   if(top<origin)ctx.drawImage(image,sx+1,sy+1,sw-2,1,dx,top,span,origin-top);
-   if(top+height>bottom)ctx.drawImage(image,sx+1,sy+sh-2,sw-2,1,dx,bottom,span,top+height-bottom);
+   const dx=x-cam;ctx.drawImage(panel,sx+1,sy+1,sw-2,sh-2,dx,origin,span,worldHeight);
+   if(top<origin)ctx.drawImage(panel,sx+1,sy+1,sw-2,1,dx,top,span,origin-top);
+   if(top+height>bottom)ctx.drawImage(panel,sx+1,sy+sh-2,sw-2,1,dx,bottom,span,top+height-bottom);
   }
+  ctx.restore();
   if(stage===4)kenHarbour(ctx,cam,width,top,registration);
   if(stage===3)guileSky(ctx,cam,width,top,registration);
   ctx.restore();
  }
  function ryuFloor(ctx,cam,width){
   if(!image.complete||!image.naturalWidth)return;const sw=image.naturalWidth/3,sh=image.naturalHeight/4;
-  for(let x=Math.floor(cam/768)*768;x<cam+width;x+=768)ctx.drawImage(image,1,sh*.75,sw-2,sh*.25-1,x-cam,width>384?160:176,768,width>384?160:144);
+  for(let x=Math.floor(cam/768)*768;x<cam+width;x+=768)drawShaded(ctx,image,1,sh*.75,sw-2,sh*.25-1,x-cam,width>384?160:176,768,width>384?160:144);
  }
  function ryuRoof(ctx,x0){
   if(!roof.complete||!roof.naturalWidth)return;

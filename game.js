@@ -2159,7 +2159,7 @@ function pointCommand(x,y){
 
     if(row===4)cycleEdition(x<W/2?-1:1);
 
-    else if(VER.edition==='st')return 0;
+    else if(VER.edition==='st'||VER.edition==='st-ai'){if(row===2||row===3)SF2Turbo.adjust(VER.edition,row,x<W/2?-1:1);return 0;}
 
     else if(row===2)changeDifficulty(x<W/2?-1:1);
 
@@ -2611,11 +2611,11 @@ let SCE=null; // CE select/VS art from the CE program's VRAM (screens_ce.js)
 function ceFadeState(){return VER.cur==='CE'&&window.SF2CEFADE?G.fade:null;}
 
 let aiSceneryLayer=-1;
-// Fractional sampling must retain Canvas's original filter/coverage rounding.
-function aiStageSampleUnscaled(im,args){return args.every(Number.isInteger)&&(args.length===2||args.length===4&&args[2]===(im.naturalWidth||im.width)&&args[3]===(im.naturalHeight||im.height)||args.length===8&&args[2]===args[6]&&args[3]===args[7]);}
-// Chun-Li's opaque paving rows can reuse source shading before horizontal
-// projection. This avoids a full Canvas filter pass for every one-pixel row.
-function fimgKind(kind,im,...args){const state=ceFadeState(),out=state?SF2CEFADE.image(im,state,kind):im;if(out){const shade=aiEnabled()&&aiSceneryLayer>=0&&cx.filter!=='none'&&(G.stage===7||G.stage===5&&aiSceneryLayer===2&&args.length===8&&args[1]>=192&&args[1]<256&&args[3]===1&&args[7]===1||aiStageSampleUnscaled(out,args))?SF2AISCENE.nativeShade(out,cx.filter,out instanceof HTMLCanvasElement&&!window.SF2CESTAGEANIMATIONS?.isSnapshot?.(out)?G.tick:null):null;if(shade){cx.save();cx.filter='none';cx.drawImage(shade,...args);cx.restore();}else cx.drawImage(out,...args);if(aiEnabled()&&aiSceneryLayer>=0)SF2AIWEATHER.paintLights(cx,SF2AIWEATHER.lightLayers(G.stage,aiSceneryLayer,im,G.round),args,G.tick);}}
+// Cache colour-only shading before integer enlargement and1:1 row sampling.
+// Keep the original sampler/projection; fractional coverage can differ by one
+// colour unit at a viewport edge (recorded separately from simulation parity).
+// China source planes/props share its already cached paving path.
+function fimgKind(kind,im,...args){const state=ceFadeState(),out=state?SF2CEFADE.image(im,state,kind):im;if(out){const shade=aiEnabled()&&aiSceneryLayer>=0&&cx.filter!=='none'&&(G.stage===7||args.every(Number.isInteger)||args.length===8&&args[2]===args[6]&&args[3]===args[7]||G.stage===5&&aiSceneryLayer>=2)?SF2AISCENE.nativeShade(out,cx.filter,out instanceof HTMLCanvasElement&&!window.SF2CESTAGEANIMATIONS?.isSnapshot?.(out)?G.tick:null):null;if(shade){cx.save();cx.filter='none';cx.drawImage(shade,...args);cx.restore();}else cx.drawImage(out,...args);if(aiEnabled()&&aiSceneryLayer>=0)SF2AIWEATHER.paintLights(cx,SF2AIWEATHER.lightLayers(G.stage,aiSceneryLayer,im,G.round),args,G.tick);}}
 
 function fimg(im,...args){fimgKind('scroll',im,...args);}
 
@@ -2983,9 +2983,10 @@ function scenestep(k1,k2,ng){const n1=k1&~selprev[0],n2=k2&~selprev[1];selprev=[
 
     if(G.menu===4&&n1&(K_L|K_R)){cycleEdition(n1&K_L?-1:1);sfxc(0x21,SN_BLOCK,0.3);}
 
-    if(VER.edition!=='st'&&G.menu>=2&&G.menu<4&&n1&(K_L|K_R)){const d=n1&K_R?1:-1; if(G.menu===2)changeDifficulty(d); else {const i=RTIMES.indexOf(G.rtime);G.rtime=RTIMES[(i+d+4)%4];} saveEditionSettings();sfxc(0x21,SN_BLOCK,0.3);}
+    if((VER.edition==='st'||VER.edition==='st-ai')&&G.menu>=2&&G.menu<4&&n1&(K_L|K_R))SF2Turbo.adjust(VER.edition,G.menu,n1&K_R?1:-1);
+    if(!['st','st-ai'].includes(VER.edition)&&G.menu>=2&&G.menu<4&&n1&(K_L|K_R)){const d=n1&K_R?1:-1; if(G.menu===2)changeDifficulty(d); else {const i=RTIMES.indexOf(G.rtime);G.rtime=RTIMES[(i+d+4)%4];} saveEditionSettings();sfxc(0x21,SN_BLOCK,0.3);}
 
-    if(ok&&G.st>20&&G.menu<2&&VER.edition==='st'){window.SF2Turbo.open(G.menu);break;}
+    if(ok&&G.st>20&&G.menu<2&&['st','st-ai'].includes(VER.edition)){window.SF2Turbo.open(G.menu,{edition:VER.edition});break;}
 
     if(ok&&G.st>20&&G.menu<2&&!(G.wantce&&VER.cur!=='CE')){sfxc(0x20,SN_BLOCK,0.4);G.mode2p=G.menu;G.arc=G.menu?0:1;if(aiEnabled()){AICFG.selectedProfiles=[null,null];AICFG.colors=[null,null];delete G.AIColor;delete G.AINextMatchSeed;}G.selstep=0;G.sel=[0,4];if(VER.cur==='CE'){G.cep=[0,6];}go('select');} break;
 
@@ -3143,9 +3144,9 @@ function scenerender(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);ceFill(BLUE,0,0,
 
     {const c=i=>G.menu===i?'#ffe000':'#888';tx('1P  ARCADE',W/2,166,10,c(0),'#000');tx('2P  VERSUS',W/2,178,10,c(1),'#000');
 
-    tx('DIFFICULTY  < '+(VER.edition==='st'?'IN GAME':difficultyLabel())+' >',W/2,192,8,c(2),'#000');tx('TIME  < '+(VER.edition==='st'?'IN GAME':G.rtime||'INF')+' >',W/2,203,8,c(3),'#000');
+    tx('DIFFICULTY  < '+(['st','st-ai'].includes(VER.edition)?String(SF2Turbo.settings(VER.edition).difficulty+1):difficultyLabel())+' >',W/2,192,8,c(2),'#000');tx((['st','st-ai'].includes(VER.edition)?'TURBO SPEED  < '+(SF2Turbo.settings(VER.edition).speed+1):'TIME  < '+(G.rtime||'INF'))+' >',W/2,203,8,c(3),'#000');
 
-    tx('VERSION  < '+(VER.edition==='st'?'SUPER STREET FIGHTER II TURBO':G.wantce&&VER.cur!=='CE'?(VER.loading===3?'CE LOAD FAILED':'LOADING CE'):VER.edition==='ai'?'AI EDITION':VER.cur==='CE'?'CHAMPION EDITION':'WORLD WARRIOR')+' >',W/2,214,VER.edition==='st'?6:8,c(4),'#000');}
+    tx('VERSION  < '+(VER.edition==='st-ai'?'SUPER STREET FIGHTER II TURBO AI':VER.edition==='st'?'SUPER STREET FIGHTER II TURBO':G.wantce&&VER.cur!=='CE'?(VER.loading===3?'CE LOAD FAILED':'LOADING CE'):VER.edition==='ai'?'AI EDITION':VER.cur==='CE'?'CHAMPION EDITION':'WORLD WARRIOR')+' >',W/2,214,['st','st-ai'].includes(VER.edition)?6:8,c(4),'#000');}
 
     break;
 
@@ -3294,7 +3295,7 @@ SF2.net={
 
 async function setEdition(id,options={}){
 
-  if(!['ww','ce','ai','st'].includes(id))throw new Error('Unknown edition');AI_FINISHERS?.clear('edition-change');
+  if(!['ww','ce','ai','st','st-ai'].includes(id))throw new Error('Unknown edition');AI_FINISHERS?.clear('edition-change');
 
   if(id==='ai'){const artwork=await Promise.all([SF2AIWEATHER.ready,SF2AISCENE.ready,SF2AIATMOSPHERE.ready]);if(artwork.some(ok=>!ok))throw new Error('AI scenery artwork could not load');}
   if(id==='ai')await Promise.all([SF2AIDamnd.ready,SF2AIFF.ready,SF2AIHeroes.ready]);
@@ -3315,7 +3316,7 @@ async function setEdition(id,options={}){
 
   if(G.scene!=='title'){go('title');}CONTROL.paused=false;if(!options.keepMenuInput)clearinput();
 
-  if(id==='st'){if(oldAI){AI_DEATH_FX.length=0;aiBloodReset();}return VER.edition;}
+  if(id==='st'||id==='st-ai'){if(oldAI){AI_DEATH_FX.length=0;aiBloodReset();}return VER.edition;}
 
   if(id==='ww')setver('WW',true);
 
@@ -3344,7 +3345,7 @@ async function setEdition(id,options={}){
 
 }
 
-function cycleEdition(direction){const ids=['ww','ce','ai','st'];setEdition(ids[(ids.indexOf(VER.edition)+direction+ids.length)%ids.length],{keepMenuInput:true}).catch(e=>{console.error(e);});}
+function cycleEdition(direction){const ids=['ww','ce','ai','st','st-ai'];setEdition(ids[(ids.indexOf(VER.edition)+direction+ids.length)%ids.length],{keepMenuInput:true}).catch(e=>{console.error(e);});}
 
 
 
@@ -3469,4 +3470,4 @@ Promise.all([...STI.flat(),FXI,...FI,...SCRI,...CEFXI.filter(Boolean),...AI_REEL
 
 restoreEditionSettings('ce');G.wantce=1;loadce();
 
-try{const query=new URLSearchParams(location.search),explicit=query.get('edition');let saved=null;try{saved=localStorage.getItem('sf2:edition:v1');}catch{}const edition=['ww','ce','ai','st'].includes(explicit)?explicit:query.has('online')?null:saved;if(['ww','ce','ai','st'].includes(edition)){if(explicit==='ai'&&query.get('mode')==='arcade')SF2AI.startArcade(Object.hasOwn(AI_PROFILES,query.get('fighter'))?query.get('fighter'):'ryu').catch(console.error);else if(explicit==='ai'&&(ffGuestIds().includes(query.get('fighter'))||ffGuestIds().includes(query.get('opponent'))||SF2AIEVIL.get(query.get('fighter'))||SF2AIEVIL.get(query.get('opponent'))))SF2AI.configure({p1:Object.hasOwn(AI_PROFILES,query.get('fighter'))?query.get('fighter'):'ryu',p2:Object.hasOwn(AI_PROFILES,query.get('opponent'))?query.get('opponent'):'ken',training:false,mode:'cpu',dummy:'cpu'}).catch(console.error);else if(explicit==='ai'&&query.get('prototype')==='evil-ryu')SF2AI.configure({p1:'evil-ryu',p2:'ryu',training:query.get('mode')==='practice',mode:query.get('mode')==='versus'?'versus':'cpu',dummy:['stand','block','cpu'].includes(query.get('dummy'))?query.get('dummy'):'stand'}).catch(console.error);else setEdition(edition).catch(console.error);}}catch(e){console.error(e);}
+try{const query=new URLSearchParams(location.search),explicit=query.get('edition');let saved=null;try{saved=localStorage.getItem('sf2:edition:v1');}catch{}const edition=['ww','ce','ai','st','st-ai'].includes(explicit)?explicit:query.has('online')?null:saved;if(['ww','ce','ai','st','st-ai'].includes(edition)){if(explicit==='ai'&&query.get('mode')==='arcade')SF2AI.startArcade(Object.hasOwn(AI_PROFILES,query.get('fighter'))?query.get('fighter'):'ryu').catch(console.error);else if(explicit==='ai'&&(ffGuestIds().includes(query.get('fighter'))||ffGuestIds().includes(query.get('opponent'))||SF2AIEVIL.get(query.get('fighter'))||SF2AIEVIL.get(query.get('opponent'))))SF2AI.configure({p1:Object.hasOwn(AI_PROFILES,query.get('fighter'))?query.get('fighter'):'ryu',p2:Object.hasOwn(AI_PROFILES,query.get('opponent'))?query.get('opponent'):'ken',training:false,mode:'cpu',dummy:'cpu'}).catch(console.error);else if(explicit==='ai'&&query.get('prototype')==='evil-ryu')SF2AI.configure({p1:'evil-ryu',p2:'ryu',training:query.get('mode')==='practice',mode:query.get('mode')==='versus'?'versus':'cpu',dummy:['stand','block','cpu'].includes(query.get('dummy'))?query.get('dummy'):'stand'}).catch(console.error);else setEdition(edition).catch(console.error);}}catch(e){console.error(e);}

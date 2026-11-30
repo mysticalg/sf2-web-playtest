@@ -44,14 +44,15 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   const {slot,entry}=d.AIFinishPose;if(d.cur!==slot||d.aidx!==entry)setanim(d,slot,entry);
   d.ST=5;d.STUN=9999;d.DIZZY=d.STP=0;
  }
+ // Keep reaction/vertical animation, but no horizontal recoil in an AI combo.
+ function anchorVictim(d,x){if(!protectedVictim(d))return;d.X=x;d.X0=x;d.KB=d.VX=d.AX=0;}
  function stepProtectedVictim(d){
-  if(!protectedVictim(d)||victimOwned(d)){update(d);return;}
-  // Keep the visible source hurt pose hittable while the actual launch and
-  // knockback continue. No position alignment or synthetic contact is applied.
-  if(d.Y>0||d.VY>0)gravity(d);
-  if(d.KB){d.X+=(d.KB*29)>>6;let k=d.KB-((d.KB*29)>>8);if(k+63>>>0<127)k=0;d.KB=k;}
-  retainReaction(d);
+  const x=d.X;
+  if(!protectedVictim(d)||victimOwned(d)){update(d);anchorVictim(d,x);return;}
+  d.KB=d.VX=d.AX=0;if(d.Y>0||d.VY>0)gravity(d);
+  anchorVictim(d,x);retainReaction(d);
  }
+
  function restoreTarget(d){const y=d.Y;pose(d,'dizzy');d.Y=y;d.KB=d.VX=d.VY=d.AX=d.AY=0;d.HP=1;d.HPD=0;if(d.AIFinishHurt){d.DIZZY=d.STP=0;SF2CEDIZZY.interrupt(d);}}
  function normalSlot(p,button,distance=Math.abs(p.opp.X-p.X)/256){return distance<NTHR[p.fid][button]&&p.F.anims[47+button]?47+button:8+button;}
  function normalPlan(p,d,button,section='ground'){
@@ -62,9 +63,22 @@ window.SF2AIFINISHERS.bindSF2=()=>{
     // Probe the owning collision accessor, including CE's signed long-limb
     // offset correction (not just the raw descriptor's unsigned X field).
     const boxes=a.ents.map((e,i)=>boxw({...p,cur:slot,anim:a,aidx:i,X:0,Y:0,FACE:0},4)).filter(Boolean),forward=Math.max(...a.ents.map(e=>-(p.F.frames[e[0]]?.[4]??0)));
-    for(let offset=-96;offset<=96;offset+=2)for(let gap=Math.max(22,Math.ceil((forward-60)/2)*2);gap<=320;gap+=2){let contacts=0;
-    for(const b of boxes)if(hurt.some(h=>Math.abs(b[1]-offset-h[1])<b[3]+h[3]-3&&Math.abs(-b[0]-gap-h[0])<b[2]+h[2]-5))contacts++;
-    const score=contacts*10-Math.abs(gap-46)-Math.abs(offset-relativeHeight)*1000;if(contacts&&(!best||score>best.score))best={slot,gap,offset,crouch:false,score,air:true};
+    const minimum=Math.max(22,Math.ceil((forward-60)/2)*2),count=Math.floor((320-minimum)/2)+1;
+    // Count the union of each source attack box's reachable gap intervals.
+    // This is the same strict-overlap search/tie order as the pixel-grid scan,
+    // without testing every gap against every hurt box on the update thread.
+    const difference=new Int16Array(count+1);
+    for(let offset=-96;offset<=96;offset+=2){
+     difference.fill(0);
+     for(const b of boxes){const intervals=[];
+      for(const h of hurt){if(Math.abs(b[1]-offset-h[1])>=b[3]+h[3]-3)continue;const radius=b[2]+h[2]-5,centre=-b[0]-h[0];if(radius<=0)continue;
+       const first=Math.max(0,Math.floor((centre-radius-minimum)/2)+1),last=Math.min(count-1,Math.ceil((centre+radius-minimum)/2)-1);if(first<=last)intervals.push([first,last]);
+      }
+      intervals.sort((a,b)=>a[0]-b[0]);let first=-1,last=-1;
+      for(const interval of intervals){if(first<0){[first,last]=interval;}else if(interval[0]<=last+1)last=Math.max(last,interval[1]);else{difference[first]++;difference[last+1]--;[first,last]=interval;}}
+      if(first>=0){difference[first]++;difference[last+1]--;}
+     }
+     let contacts=0;for(let i=0;i<count;i++){contacts+=difference[i];if(!contacts)continue;const gap=minimum+2*i,score=contacts*10-Math.abs(gap-46)-Math.abs(offset-relativeHeight)*1000;if(!best||score>best.score)best={slot,gap,offset,crouch:false,score,air:true};}
     }
    }
   }else for(const crouch of section==='launch'&&p.fid===9&&button===5?[false]:['launch','crouching'].includes(section)?[true]:section==='standing'?[false]:[false,true]){
@@ -147,6 +161,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   return !!lastMove?.contactFinished&&finisher.view()?.phase==='combo'&&!d.AINativeHeld&&!d.AIFFHeld&&!d.CEHHV&&d.CETHV?.kind!=='held'&&!(d.CEBV?.phase===0);
  }
  function animate(p,move,age,d){
+  const victimX=d.X;anchorVictim(d,victimX);
   if(contactChainReady(p,d))return{done:true,advance:false,contactChain:true};
   if(G.hfz>0){G.hfz--;return{advance:false};}
   const special=move.action.kind==='special';let keys=0;
@@ -179,7 +194,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   // Finisher attacks retain their source animation and forward travel, but
   // recoil must not carry the attacker away from the next real contact.
   const attackX=p.X,attackDirection=p.FACE?1:-1;p.KB=0;
-  if(move.action.section==='air'){animstep(p);}else update(p);if(special)stepProtectedVictim(d);clampx(p);
+  if(move.action.section==='air'){animstep(p);}else update(p);anchorVictim(d,victimX);if(special)stepProtectedVictim(d);clampx(p);
   if((p.X-attackX)*attackDirection<0)p.X=attackX;
   p.KB=0;
   const frame=p.cur+':'+p.aidx;if(lastMove.sourceFrames.length<128&&!lastMove.sourceFrames.includes(frame))lastMove.sourceFrames.push(frame);
@@ -190,7 +205,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   const priorContacts=lastMove.contacts,trajectory=special&&p.MV?.kind==='tat'&&priorContacts>0&&!victimOwned(d)?{VX:d.VX,VY:d.VY,AX:d.AX,AY:d.AY,KB:d.KB}:null;
   for(const o of[...(p.AIFFBullets||[]),...(p.AIFFGrenades||[])])if(!move.projectileOrder.has(o))move.projectileOrder.set(o,move.projectileOrder.size);
   lastMove.projectileOrder=move.projectileOrder;
-  fbmove(p);const probe=hitprobe(p);hitcheck(p,probe);fbhit(p);fbafter(p);
+  fbmove(p);const probe=hitprobe(p);hitcheck(p,probe);fbhit(p);fbafter(p);anchorVictim(d,victimX);
   // A multihit whirlwind follows its first real launch arc. Later real spin
   // contacts change the hurt pose without restarting that arc on every pulse.
   if(trajectory&&lastMove.contacts>priorContacts&&protectedVictim(d)&&!victimOwned(d))Object.assign(d,trajectory);

@@ -1,6 +1,6 @@
 {
   "targetRoute": "ssf2t-ai/",
-  "mainLink": "./ssf2t-ai/",
+  "mainLink": "../?edition=st-ai",
   "backLink": "../?edition=st",
   "files": [
     "index.html",
@@ -32,6 +32,6 @@
     "ssf2t.zip",
     "opcode dumps"
   ],
-  "totalBytesWithoutThisManifest": 28996068,
+  "totalBytesWithoutThisManifest": 28937274,
   "assetPackage": "Verified prepared runtime regions; original ZIP archives remain excluded."
 }

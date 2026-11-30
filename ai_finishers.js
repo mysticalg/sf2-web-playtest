@@ -122,9 +122,9 @@ window.SF2AIFINISHERS=(()=>{
   }
   function contact(id,canFinish=true){
    const s=state;if(s.finalStrike)return;const c=context(),finalStage=s.stage===s.plan.buttons.length,special=action().kind==='special',key=s.stage+':'+id;if(s.seen.has(key))return;s.seen.add(key);if(s.stageContacts>0)s.plan.hits++;s.contacts++;s.lastContact=c.tick;
-   const [w,d]=actors();s.travelDirection??=d.X>=w.X?1:-1;host.damagePose?.(d,s.contacts,{special,final:finalStage&&canFinish});if(finalStage&&canFinish){s.victimPose=copyArt(host.art(d));s.parts=partition(s.victimPose,host.anatomy?.(d,s.victimPose));s.remaining=copyArt(s.victimPose);}const a=s.parts.parts[0],p=host.mouth?.(d)||cutPoint(a);s.recoil=5;s.stageContacts++;
+   const [w,d]=actors();s.travelDirection??=d.X>=w.X?1:-1;host.damagePose?.(d,s.contacts,{special,final:finalStage&&canFinish});if(finalStage&&canFinish){s.victimPose=copyArt(host.art(d));s.parts=partition(s.victimPose,host.anatomy?.(d,s.victimPose));s.remaining=copyArt(s.victimPose);}const a=s.parts.parts[0],p=host.mouth?.(d)||cutPoint(a);s.recoil=0;s.stageContacts++;
    const progress=s.stage/s.plan.buttons.length*6;blood(p,10+s.stage,1+progress*.11);host.stain?.(d,1+progress*.2);host.impact?.({winner:w,victim:d,button:s.plan.buttons[s.stage]??null,special,contact:id,sequence:s.contacts,progress:s.stage/s.plan.buttons.length});event('contact',{stage:s.stage,id,section:section(),winnerY:w.Y/256,victimY:d.Y/256});sampleTrail();const frames=s.plan.exceptional&&s.stage/s.plan.buttons.length>=.75?config.exceptionalHitstop:config.hitstop;s.hitstopUntil=c.tick+frames;s.normalBudget=0;event('hitstop',{frames,until:s.hitstopUntil});
-   if(!special&&(s.stage===5||s.victimMotion||d.Y>0||action().button===5)){const dir=d.X>=w.X?1:-1;s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion={vx:dir*3.5,vy:Math.min(s.anchor.y>0?7:10,Math.sqrt(2*.375*Math.max(0,192-s.anchor.y)))};s.recoil=0;if(s.launched===undefined){s.launched=c.tick;event('launch');}if(s.winnerMotion?.y>0)s.winnerMotion.vy=Math.max(s.winnerMotion.vy,2);event('juggle-bounce',{vx:s.victimMotion.vx,vy:s.victimMotion.vy});}
+   if(!special&&(s.stage===5||s.victimMotion||d.Y>0||action().button===5)){const dir=d.X>=w.X?1:-1;s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion={vx:0,vy:Math.min(s.anchor.y>0?7:10,Math.sqrt(2*.375*Math.max(0,192-s.anchor.y)))};s.recoil=0;if(s.launched===undefined){s.launched=c.tick;event('launch');}if(s.winnerMotion?.y>0)s.winnerMotion.vy=Math.max(s.winnerMotion.vy,2);event('juggle-bounce',{vx:s.victimMotion.vx,vy:s.victimMotion.vy});}
    if(finalStage&&canFinish&&!s.finalStrike){s.finalStrike=true;s.trails.length=0;event('trails-stopped');host.finalImpact?.({winner:w,victim:d,request:s.request});detach(['arm-left','arm-right','leg-left','leg-right','head','torso']);host.fire?.({winner:w,victim:d,point:p,request:s.request});event('final-strike');}
   }
   function section(){const s=state;if(s.rotation?.[s.stage]?.kind==='special'||s.stage===s.plan.buttons.length)return 'special';if(s.controlled)return s.posture==='airborne'?'air':s.posture;if(s.stage<5)return 'ground';if(s.stage===5)return 'launch';return (s.winnerMotion?.y||0)>0?'air':'ground';}
@@ -154,7 +154,7 @@ window.SF2AIFINISHERS=(()=>{
    s.winnerMotion??={y:w.Y/256,vy:0};const a=s.winnerMotion;
    if(!s.controlled&&!s.retryGround&&s.phase==='approach'&&s.anchor.y>24&&a.y===0&&s.stage<s.plan.buttons.length){a.vy=9.5;event('jump-chase');}
    if(a.y>0||a.vy>0){a.vy-=.375;a.y=Math.max(0,a.y+a.vy);if(!a.y){a.vy=0;if(s.controlled&&s.posture==='airborne')s.posture=s.requestedPosture='standing';event('attacker-landed');}}
-   const v=s.victimMotion;if(v){v.vy-=.375;s.anchor.x+=v.vx;s.anchor.y=Math.max(0,s.anchor.y+v.vy);if(!s.anchor.y){s.victimMotion=null;event('victim-landed');}if(s.phase==='combo')host.position(w,{x:w.X/256+v.vx,y:a.y,face:w.FACE});}
+   const v=s.victimMotion;if(v){v.vy-=.375;s.anchor.y=Math.max(0,s.anchor.y+v.vy);if(!s.anchor.y){s.victimMotion=null;event('victim-landed');}}
   }
   function flight(){
    const s=state,[w]=actors(),winner=s.winnerMotion?.y??w.Y/256,victim=s.anchor.y||0,air=section()==='air',offset=air?(host.airOffset?.(...actors(),action())??16):0;
@@ -176,7 +176,7 @@ window.SF2AIFINISHERS=(()=>{
    if(result.advance!==false)s.moveAge++;
    if(result.done||s.moveAge>=move.duration){
     if(c.tick<(s.hitstopUntil||0)){move.finishPending=true;return;}
-    if(move.contactChain&&move.action.kind==='special')s.winnerMotion={y:w.Y/256,vy:Math.min(0,w.VY/256||0)};host.finishMove?.(w,move);if(move.action.kind==='special'){s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion=d.Y>0?{vx:d.VX/256||0,vy:Math.min(0,d.VY/256||0)}:null;}if(!s.stageContacts&&move.action.kind==='normal'&&(s.whiffRetries||0)<3){s.whiffRetries=(s.whiffRetries||0)+1;if(!s.controlled&&move.action.section==='air')s.retryGround=true;s.phase='approach';s.phaseStart=c.tick;s.move=null;event('whiff-retry',{attempt:s.whiffRetries});return;}if(!s.stageContacts||s.stage===s.plan.buttons.length&&!s.finalStrike){const reason=s.stage===s.plan.buttons.length?'missing-special-contact':'missing-normal-contact';event(reason);host.aborted?.(reason);clear(reason,true);return;}
+    if(move.contactChain&&move.action.kind==='special')s.winnerMotion={y:w.Y/256,vy:Math.min(0,w.VY/256||0)};host.finishMove?.(w,move);if(move.action.kind==='special'){s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion=d.Y>0?{vx:0,vy:Math.min(0,d.VY/256||0)}:null;}if(!s.stageContacts&&move.action.kind==='normal'&&(s.whiffRetries||0)<3){s.whiffRetries=(s.whiffRetries||0)+1;if(!s.controlled&&move.action.section==='air')s.retryGround=true;s.phase='approach';s.phaseStart=c.tick;s.move=null;event('whiff-retry',{attempt:s.whiffRetries});return;}if(!s.stageContacts||s.stage===s.plan.buttons.length&&!s.finalStrike){const reason=s.stage===s.plan.buttons.length?'missing-special-contact':'missing-normal-contact';event(reason);host.aborted?.(reason);clear(reason,true);return;}
     s.whiffRetries=0;s.retryGround=false;if(s.stage<s.plan.buttons.length){s.stage++;s.phase='approach';s.phaseStart=c.tick;}else{s.phase='settle';s.phaseStart=c.tick;host.pose(w,'win');event('settle');}
    }
   }
@@ -243,7 +243,7 @@ window.SF2AIFINISHERS=(()=>{
     }
    }else if(state?.phase==='special'||state?.phase==='combo'&&s.move?.action.kind==='special')advanceMove();
    if(state?.phase==='settle'&&c.tick-s.phaseStart>=config.settle){s.completed=true;s.completedAt=c.tick;s.phase='result';host.banner?.('');host.camera?.(w,false);event('complete');host.complete(w,d);}
-   if(state){if(s.recoil>0)s.recoil--;const dir=w.X/256<s.anchor.x?1:-1,f=flight();if(['combo','approach'].includes(s.phase)&&s.move?.action.kind!=='special'&&(s.controlled||s.stage>5))host.position(w,{x:w.X/256,y:f.winner,face:w.FACE});if(host.lockVictim?.(w,d,s.phase)!==false&&s.phase!=='ready')host.position(d,{...s.anchor,y:f.victim,x:s.anchor.x+dir*s.recoil});host.camera?.(w,!s.completed,{victim:d,phase:s.phase,section:section(),launched:s.launched!==undefined});effects();}
+   if(state){if(s.recoil>0)s.recoil--;const dir=w.X/256<s.anchor.x?1:-1,f=flight();if(['combo','approach'].includes(s.phase)&&s.move?.action.kind!=='special'&&(s.controlled||s.stage>5))host.position(w,{x:w.X/256,y:f.winner,face:w.FACE});if(host.lockVictim?.(w,d,s.phase)!==false&&s.phase!=='ready')host.position(d,{...s.anchor,y:f.victim,x:s.anchor.x});host.camera?.(w,!s.completed,{victim:d,phase:s.phase,section:section(),launched:s.launched!==undefined});effects();}
    return active();
   }
   function step(){try{return step0();}catch(error){const reason='host-error:'+String(error?.message||error);try{host.aborted?.(reason);}finally{if(state)clear(reason,true);}return false;}}
