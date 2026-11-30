@@ -99,12 +99,26 @@
   }
   const preferenceKey='sf2:graphics:v1',modes=['original','smooth2x','smooth4x'];
   function savedMode(){try{const value=localStorage.getItem(preferenceKey),mode=value==='smooth'?'smooth4x':value;if(modes.includes(mode))return mode;}catch{}return 'smooth2x';}
+  const blurKey='sf2:motion-blur:v1',blurLevels={off:0,light:.18,medium:.3,strong:.45};
+  let motionBlur=(()=>{try{const v=localStorage.getItem(blurKey);return Object.hasOwn(blurLevels,v)?v:'off';}catch{return 'off';}})(),blurPrevious=null,blurCurrent=null,blurValid=false,blurTime=0,blurWorld=null;
+  function resetBlur(){blurValid=false;}
+  function setMotionBlur(value){if(!Object.hasOwn(blurLevels,value))throw new Error('Unknown motion blur level');motionBlur=value;try{localStorage.setItem(blurKey,value);}catch{}resetBlur();validPrevious=false;return value;}
+  // Blend only two clean presentation frames; never feed blurred pixels back in.
+  // This adds no simulation steps, frame holds, filters or pixel readbacks.
+  function blurFrame(isWorld){
+    const amount=blurLevels[motionBlur];if(!amount){resetBlur();return;}
+    const now=performance.now(),w=display.width,h=display.height;
+    if(!blurPrevious||blurPrevious.width!==w||blurPrevious.height!==h){blurPrevious=document.createElement('canvas');blurCurrent=document.createElement('canvas');for(const c of [blurPrevious,blurCurrent]){c.width=w;c.height=h;}resetBlur();}
+    const g=blurCurrent.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(display,0,0);
+    if(blurValid&&now-blurTime<120&&blurWorld===isWorld){displayContext.save();displayContext.setTransform(1,0,0,1,0,0);displayContext.globalCompositeOperation='source-over';displayContext.globalAlpha=amount;displayContext.drawImage(blurPrevious,0,0);displayContext.restore();}
+    [blurPrevious,blurCurrent]=[blurCurrent,blurPrevious];blurValid=true;blurTime=now;blurWorld=isWorld;
+  }
   let display=null,native=null,nativeContext=null,displayContext=null,width=384,height=224,mode=savedMode(),select=null;
   const scale=()=>mode==='smooth4x'?4:mode==='smooth2x'?2:1;
   let two=null,four=null,outputImage=null,previous=null,validPrevious=false;
   const durations=[];let frames=0,filtered=0,cached=0,lastMs=0;
   function sizeDisplay(){
-    if(!display)return;const factor=scale();
+    if(!display)return;resetBlur();const factor=scale();
     if(display.width!==width*factor)display.width=width*factor;
     if(display.height!==height*factor)display.height=height*factor;
     displayContext=display.getContext('2d');displayContext.imageSmoothingEnabled=false;
@@ -159,7 +173,7 @@
     const source=magnify(f.surface,worldFactor,'world',crop);
     displayContext.setTransform(factor*m.a,factor*m.b,factor*m.c,factor*m.d,factor*m.e,factor*m.f);
     if(worldFactor===1)displayContext.drawImage(source,crop.x,crop.y,crop.w,crop.h,crop.x,f.top+crop.y,crop.w,crop.h);else displayContext.drawImage(source,0,0,crop.w*worldFactor,crop.h*worldFactor,crop.x,f.top+crop.y,crop.w,crop.h);
-    displayContext.setTransform(1,0,0,1,0,0);const hud=magnify(overlay,scale(),'hud');displayContext.drawImage(hud,0,0,width*scale(),height*scale(),0,0,width*factor,height*factor);
+    displayContext.setTransform(1,0,0,1,0,0);blurFrame(true);const hud=magnify(overlay,scale(),'hud');displayContext.drawImage(hud,0,0,width*scale(),height*scale(),0,0,width*factor,height*factor);
   }
   function present(){
     if(!display)return;const start=performance.now();if(worldFrame){presentWorld();lastMs=performance.now()-start;durations.push(lastMs);if(durations.length>240)durations.shift();frames++;filtered++;return;}if(display.width!==width*scale()||display.height!==height*scale())sizeDisplay();
@@ -178,9 +192,9 @@
         else{scale2x(src,width,height,two);if(scale()===4)scale2x(two,width*2,height*2,four);}
         displayContext.putImageData(outputImage,0,0);previous.set(src);validPrevious=true;filtered++;
       }
-      else cached++;
+      else{cached++;if(motionBlur!=='off')displayContext.putImageData(outputImage,0,0);}
     }
-    lastMs=performance.now()-start;durations.push(lastMs);if(durations.length>240)durations.shift();frames++;
+    blurFrame(false);lastMs=performance.now()-start;durations.push(lastMs);if(durations.length>240)durations.shift();frames++;
   }
   function setMode(value){
     if(value==='smooth')value='smooth4x';if(!modes.includes(value))throw new Error('Unknown graphics mode');
@@ -204,6 +218,7 @@
     if(!display||e.code!=='KeyG'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof Element&&e.target.closest('select,input,textarea,[contenteditable=true]'))return;
     e.preventDefault();e.stopImmediatePropagation();setMode(modes[(modes.indexOf(mode)+1)%modes.length]);display.focus({preventScroll:true});
   });
-  window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;nativeWorldPending=false;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.width,sourceHeight:worldFrame.height}:null;},attach,present,setMode,scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return logicalCanvas();},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
+  window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;nativeWorldPending=false;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.width,sourceHeight:worldFrame.height}:null;},attach,present,setMode,setMotionBlur,resetBlur,get motionBlur(){return motionBlur;},scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return logicalCanvas();},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
+  addEventListener('storage',e=>{if(e.key===blurKey)setMotionBlur(e.newValue||'off');});
   if(new URLSearchParams(location.search).get('edition')==='ai'&&mode!=='original'){const warm=()=>window.SF2GPUMMPX?.warmup(scale2x);if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
 })();

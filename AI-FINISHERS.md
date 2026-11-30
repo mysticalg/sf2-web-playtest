@@ -128,3 +128,8 @@ The user requested more trails with randomly selected red, green, blue, yellow a
 
 ## 0.1.165 one colour per combo
 Following the user's clarification, one random tint is selected on the first afterimage and retained for every trail pose in that combo. The next combo chooses again. Density, source alpha, live fighter colours, gameplay timing and cleanup remain unchanged.
+
+
+## 0.1.166 optional motion blur
+
+Menu / sound / display now offers Off (default), Light, Medium and Strong motion blur across all editions, including both Super variants. One saved preference blends the previous clean presentation frame into the current one; AI HUD is composited afterward. Two reusable buffers avoid pixel readbacks and feedback accumulation. Changes of graphics size/mode or a long frame gap reset history. This is a visual option, with no change to simulation, hit timing or combo pace.

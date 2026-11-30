@@ -35,7 +35,7 @@
   "localFilesVerified": 23,
   "soundProgramVersion": "1.04",
   "sourceFiles": 213,
-  "sourceArchiveSHA256": "eff5650cc4fe5f08c69bcfa905774a2be911c466ec476115346b425c50477960",
+  "sourceArchiveSHA256": "49314c2745a891f4db47de05098c33660dbe4fd89a486f5bc65212664a08cefb",
   "ordinaryInputArcade": {
     "winner": "Ryu",
     "roundWins": 24,
@@ -86,8 +86,8 @@
       "sha256": "4bbbe2c3526639404c7bc0670dfaac438c5fa17c804ff315fdc293cc2abc6e67"
     },
     "bridge.js": {
-      "bytes": 15801,
-      "sha256": "189f469d5c1cce3ffbfa746b78c5788c90cd98ad8830f3f792077667c757352e"
+      "bytes": 18038,
+      "sha256": "a38c995586382c154856e3921e9a7fa545f2aab663770ad29c4369e17663a8b1"
     },
     "rom-loader.js": {
       "bytes": 5183,
@@ -3080,5 +3080,10 @@
     "nativeBinaryChanged": false,
     "browserBridgeSHA256": "5e7f36fe75d9d5834a98dc43e89552051f41c8a43ce8aca624357168c7c8eaf5",
     "scope": "Shared persisted sound/display and common Start menu. Native rebuild receipts elsewhere remain historical."
+  },
+  "motionBlur166": {
+    "nativeBinaryChanged": false,
+    "graphicsFilterSHA256": "167fc771da54d4f27e6b49fb0e8413ee748bb016f7fd818ca28d06b117918332",
+    "scope": "Optional shared presentation-frame blending; prior native rebuild receipts remain historical."
   }
 }

@@ -74,3 +74,8 @@ Turbo AI enables the already implemented native blood presentation and two-butto
 Both main-window Super variants use the same persisted sound, screen-size and graphics-mode preferences as WW/CE/AI. Start/Enter in combat or Escape opens the common menu, with Resume, character selection, restart and version menu. The normal parent launch enables native WebAudio when shared sound is on; mute persists across editions. Super uses the existing Original/2x/4x MMPX renderer. Browser gain output and simulated standard-pad Start are tested; physical speakers and controllers are not certified. Native engine and prepared payload are unchanged.
 
 The main engine exposes one sound switch, without separate music/SFX gain preferences. Both Turbo variants now share difficulty/speed. Original editions retain engine-specific difficulty/timer choices because their board options differ. No unsupported board option is simulated.
+
+
+### Optional motion blur (0.1.166)
+
+The shared menu offers Off, Light, Medium and Strong temporal frame blending. Off is the default. Both Super variants use the same saved preference; simulation and native payloads are unchanged. Two clean presentation buffers are reused, without pixel readbacks or feedback accumulation.
