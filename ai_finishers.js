@@ -201,7 +201,7 @@ window.SF2AIFINISHERS=(()=>{
   function sampleTrail(){
    const s=state,c=context(),[w]=actors();s.trails=s.trails.filter(t=>c.tick-t.tick<config.trailLife);
    if(s.finalStrike||!s.contacts||s.lastTrail>=0&&c.tick-s.lastTrail<config.trailStep)return;s.lastTrail=c.tick;const art=host.art(w);if(!art?.image)return;
-   const fixed=copyArt(art),tint=TRAIL_COLORS[hash(s.id^(c.seed??0),c.tick)%TRAIL_COLORS.length],g=fixed.image.getContext('2d');g.globalCompositeOperation='source-atop';g.globalAlpha=.78;g.fillStyle='rgb('+tint.rgb.join(',')+')';g.fillRect(0,0,fixed.image.width,fixed.image.height);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+   const fixed=copyArt(art),tint=s.trailTint||(s.trailTint=TRAIL_COLORS[hash(s.id^(c.seed??0),s.started)%TRAIL_COLORS.length]),g=fixed.image.getContext('2d');g.globalCompositeOperation='source-atop';g.globalAlpha=.78;g.fillStyle='rgb('+tint.rgb.join(',')+')';g.fillRect(0,0,fixed.image.width,fixed.image.height);g.globalCompositeOperation='source-over';g.globalAlpha=1;
    s.trails.push({image:fixed.image,tint,rect:fixed.rect,x:w.X/256,y:w.Y/256,face:w.FACE,tick:c.tick});if(s.trails.length>config.trails)s.trails.shift();
   }
   function effects(){
