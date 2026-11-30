@@ -554,7 +554,7 @@ function aiJuggleContact(p,d,damage,source){
   const core=window.SF2AIJuggles;if(!core||G.scene!=='fight'||G.gph!==1||AI_FINISHERS?.active())return;
   if(d.CESpecial||aiJuggleHeld(d)){delete d.AIJuggle;return;}
   const previous=d.AIJuggle,button=btnof(p.cur),state=core.contact(previous,{accepted:true,blocked:false,damage,dead:!hpAlive(d),held:false,finisher:false,y:d.Y/256,airborne:!!previous||d.Y>0,direction:d.X>=p.X?1:-1,heavyKick:source==='melee'&&[S_ATK,S_AIR].includes(p.ST)&&button===5,serial:(G.AIJuggleSerial=(G.AIJuggleSerial||0)+1)});
-  if(!state||state===previous)return;state.dizzyOnLand=previous?.dizzyOnLand||d.DIZZY===1;d.AIJuggle=state;
+  if(!state||state===previous)return;G.hfz=Math.min(G.hfz,2);state.dizzyOnLand=previous?.dizzyOnLand||d.DIZZY===1;d.AIJuggle=state;
   if(!previous){if(ffAdapter(d).disarm(d,state.direction))ffSound(d,'weapon');SF2AIFFChair.dismount(d,'juggle');}
   SF2CEDIZZY.interrupt(d);d.DIZZY=0;d.CES=d.MV=null;delete d.AIAir;delete d.AIRift;for(const key of['CER','CERSTOP','CEPF','CEGUARD','CEVNSTART','CENORMALINIT','CEVLAND','CESHAKE','CERHOSTTICK','CERRESUME'])delete d[key];
   Object.assign(d,{ST:S_HIT,STUN:1,KB:0,VX:state.vx*256,VY:state.vy*256,AX:0,AY:state.gravity*256,RETCR:0,PJ:0,JA:0});setanim(d,AN_HITL+2,0);
@@ -2065,7 +2065,7 @@ const tapped=new Set();
 
 addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('select,input,textarea'))return;down.add(e.code);tapped.add(e.code);if(e.code==='KeyF'&&!e.repeat){const c=document.getElementById('c');if(document.fullscreenElement)document.exitFullscreen();else if(c.requestFullscreen)c.requestFullscreen().catch(()=>{});}if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();audioInit();});
 
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){muted=!muted;if(MG)MG.gain.value=muted?0:1;}});
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){muted=!muted;SF2Turbo.savePreferences({sound:!muted});if(MG)MG.gain.value=muted?0:1;}});
 
 addEventListener('keyup',e=>down.delete(e.code));
 
@@ -2106,7 +2106,7 @@ function pads(){const r=[padRead(0),padRead(1)];
 
 function externalKey(i){const k=window.SF2Input?.keys?.[i];return Number.isInteger(k)?k&1023:0;}
 
-function pauseGame(item=0){if(netActive||G.scene!=='fight')return;CONTROL.paused=true;CONTROL.item=item;clearinput();}
+function pauseGame(item=0){if(netActive||G.scene!=='fight')return;CONTROL.paused=true;CONTROL.item=item;clearinput();window.SF2Turbo?.menu();}
 
 function resumeGame(){CONTROL.paused=false;CONTROL.resumeGate=true;clearinput();}
 
@@ -2693,7 +2693,7 @@ const AI_STAGE_LIGHTS=[{name:'DAYLIGHT',filter:'none'},{name:'SUNSET',filter:'se
 function aiStageLight(){return AI_STAGE_LIGHTS[Math.max(0,Math.min(2,(G.round||1)-1))];}
 function aiWeather(){return SF2AIWEATHER.sample(G.stage,G.round,G.AIMatchSeed,G.tick-(G.AIWeatherStart??G.tick));}
 function aiStageFilter(){if(aiFFStage())return 'none';const filter=aiStageLight().filter,flash=aiWeather().flash;return flash?(filter==='none'?'':filter+' ')+'brightness('+(1+flash)+')':filter;}
-function aiAtmosphereFrame(ground){return{s:aiWeather(),seed:G.AIMatchSeed,cam:G.cam,width:aiWorldSurface.width,top:aiWorldTop,height:aiWorldSurface.height,inset:aiHorizontalInset,ground,filter:aiStageFilter()};}
+function aiAtmosphereFrame(ground){return{s:aiWeather(),seed:G.AIMatchSeed,cam:G.cam,width:aiWorldWidth,top:aiWorldTop,height:aiWorldHeight,inset:aiHorizontalInset,ground,filter:aiStageFilter()};}
 function stagedraw(front){if(aiFFStage())return;cx.save();if(aiEnabled())cx.filter=aiStageFilter();try{for(const [layerIndex,l] of D.stages[G.stage].entries()){if(l.front!==front)continue;const dy=VER.cur==='CE'&&window.SF2CECAMERA?SF2CECAMERA.offset(G.stage,layerIndex):0;cx.save();cx.translate(0,dy);const previousSceneryLayer=aiSceneryLayer;aiSceneryLayer=layerIndex;try{stageLayer(layerIndex,l,aiEnabled()?Math.min(aiViewWidth(),aiRoom().right-aiRoom().left):W);if(VER.cur==='CE'&&G.stage===4&&layerIndex===4)window.SF2CESTAGEBOAT?.drawAt(CE_OBJECT_CONTEXT,G.cam);}finally{aiSceneryLayer=previousSceneryLayer;cx.restore();}}}finally{cx.restore();}}
 function stageLayer(layerIndex,l,viewWidth=aiViewWidth()){if(aiEnabled()&&G.stage===10&&layerIndex===1){cx.beginPath();cx.rect(-4096,0,8192,4096);cx.clip();}const projection=aiSceneryProjection();if(aiEnabled()&&G.stage===0&&layerIndex===0)return;if(VER.cur==='CE'&&window.SF2CESTAGECYCLISTS?.draw(CE_OBJECT_CONTEXT,G.stage,layerIndex,projection.camera,ceStageClock(),projection.offset,projection.panorama?viewWidth:384))return;if(VER.cur==='CE'&&window.SF2CESTAGEWATER?.draw(CE_OBJECT_CONTEXT,G.stage,layerIndex,G.cam,ceStageClock()))return;if(VER.cur==='CE'&&window.SF2CESTAGEDANCERS?.draw(CE_OBJECT_CONTEXT,G.stage,layerIndex,G.cam,ceStageClock()))return;if(VER.cur==='CE'&&window.SF2CESTAGEPALETTES?.draw(CE_SCROLL_CONTEXT,G.stage,layerIndex,G.cam,ceStageClock(),viewWidth))return;if(VER.cur==='CE'&&G.stage===0&&window.SF2CERYUSTAGE?.draw(CE_OBJECT_CONTEXT,layerIndex,G.cam,ceStageClock())){if(layerIndex===4){cx.save();cx.translate(0,window.SF2CECAMERA?SF2CECAMERA.state.main-SF2CECAMERA.offset(G.stage,layerIndex):0);if(!aiEnabled()||G.round>=3){if(VER.edition==='ce')SF2CEDIZZY.drawBirds(CE_OBJECT_CONTEXT,G,G.cam);else window.SF2CESTAGEBIRDS?.draw(CE_OBJECT_CONTEXT,G.cam,ceStageClock());}cx.restore();}return;}
   if(VER.cur==='CE'&&window.SF2CESTAGESCROLL?.draw(layerIndex>=3?CE_OBJECT_CONTEXT:CE_SCROLL_CONTEXT,G.stage,layerIndex,projection.camera,ceStageClock(),viewWidth,projection.offset,projection.panorama))return;
@@ -2717,7 +2717,7 @@ function fighterArtBase(p){return SF2AIFF.heldArt(p,fighterArtBase0(p));}
 function fighterArtBase0(p){const finish=AI_FINISHERS?.sourceArt(p);if(finish)return finish;if(isFFGuest(p)){const nativeReaction=window.SF2CESPECIAL?.art(p,false);if(nativeReaction&&!p.anim?.name?.startsWith('ceDizzy'))return nativeReaction;return ffArt(p);}const alternate=p.i===1&&P[0].fid===p.fid&&!!FIA[p.fid].ready,extra=VER.cur==='CE'?(window.SF2CESPECIAL?.art(p,alternate)||(aiEnabled()?SF2AINativeGrabs.art(p,alternate):null)||( VER.edition==='ce'?(window.SF2CEWINNER?.art(p,alternate)||window.SF2CEDIZZY?.art(p,alternate)):null)||window.SF2CEDHALSIM?.art(p,alternate)||window.SF2CEHONDAHANDS?.art(p,alternate)||window.SF2CEVEGA?.art(p,alternate)||(VER.edition==='ce'?window.SF2CEROUND?.art(p,alternate):null)):null;return{image:extra?.fixedPalette?extra.image:aiSprite(p,extra?.image||(isEvilKen(p)?(p.i===1&&P[0].fighterKey===P[1].fighterKey?p.AIAtlasAlt:p.AIAtlas):aiEnabled()&&p.AIAtlas?p.AIAtlas:aiEnabled()&&['ryu','ken'].includes(p.aiProfile)&&(AICFG.prototype||P.some(q=>q.fid===p.fid&&q.aiProfile==='evil-'+p.aiProfile))?FI[p.fid]:p.i===1&&P[0].fid===P[1].fid&&FIA[p.fid].ready?FIA[p.fid]:FI[p.fid]),alternate&&!!extra),rect:extra?.rect||p.F.frames[ent(p)[0]],nativeEyeFrame:extra?(extra.nativeEyeFrame??(p.F.frames.includes(extra.rect)?p.F.frames.indexOf(extra.rect):null)):ent(p)[0],alternate};}
 function fighterArt(p){const base=fighterArtBase(p),art=aiEnabled()?aiFaceInjuryArt(p,aiClothesArt(p,base),base):base;const eyes=aiEnabled()?SF2AIEVIL.art(p,art,base.nativeEyeFrame):art;return AI_FINISHERS?.art(p,eyes)||eyes;}
 const aiWorldSurface=document.createElement('canvas');
-let aiWorldTop=-32,aiHorizontalInset=0;
+let aiWorldTop=-32,aiHorizontalInset=0,aiWorldWidth=384,aiWorldHeight=224,aiWorldAllocations=0,aiWorldClipped=false;
 // Special KO framing is a final scene transform: physics, stage scrolling and HUD
 // retain their normal coordinates. Focus on the same latched pose we render.
 function aiSKOFocus(){const finish=AI_FINISHERS?.focus(GROUND+SF2CECAMERA.state.main);if(finish)return finish;
@@ -2732,8 +2732,10 @@ function aiWorldBegin(width){
   const top=Math.floor(GROUND-GROUND/zoom)-32;
   aiWorldTop=focus?Math.min(top,Math.floor(focus.top)-48):Math.min(top,top-Math.ceil((AI_FINISHERS?.cameraLock()?.panY||0)/zoom));
   const h=Math.ceil(H/zoom)+64+top-aiWorldTop;
-  if(aiWorldSurface.width!==w||aiWorldSurface.height!==h){aiWorldSurface.width=w;aiWorldSurface.height=h;}
-  cx=aiWorldSurface.getContext('2d',{willReadFrequently:true});cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,w,h);cx.imageSmoothingEnabled=false;cx.translate(0,-aiWorldTop);
+  aiWorldWidth=w;aiWorldHeight=h;
+  // Camera springs change dimensions by a pixel; retain backing capacity.
+  if(aiWorldSurface.width<w||aiWorldSurface.height<h){aiWorldSurface.width=Math.max(aiWorldSurface.width,Math.ceil(w/64)*64);aiWorldSurface.height=Math.max(aiWorldSurface.height,Math.ceil(h/64)*64);aiWorldAllocations++;aiWorldClipped=false;}
+  cx=aiWorldSurface.getContext('2d',{willReadFrequently:true});if(aiWorldClipped)cx.restore();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,aiWorldSurface.width,aiWorldSurface.height);cx.save();cx.beginPath();cx.rect(0,0,w,h);cx.clip();aiWorldClipped=true;cx.imageSmoothingEnabled=false;cx.translate(0,-aiWorldTop);
   if(aiFFStage()){if(isDamnd(P[1])||isFFHero(P[1]))SF2AIDamndStage.draw(cx,Math.floor(aiSceneryProjection().camera)-aiHorizontalInset,w,aiWorldTop,h,GROUND+SF2CECAMERA.state.main);else SF2AIFF.stageDraw(cx,P[1].aiProfile,Math.floor(aiSceneryProjection().camera)-aiHorizontalInset,w,aiWorldTop,h,GROUND+SF2CECAMERA.state.main);}else SF2AISCENE.draw(cx,G.stage,G.cam-aiHorizontalInset,w,aiWorldTop,h,room,aiStageFilter(),{camera:aiSceneryProjection().camera,inset:aiHorizontalInset,viewOffset:aiSceneryProjection().offset,panorama:aiSceneryProjection().panorama,y:SF2CECAMERA.offset(G.stage,0)});
   if(G.stage===0){SF2AIWEATHER.sky(cx,aiWeather(),G.cam,w,aiWorldTop,SF2CECAMERA.offset(0,0),aiHorizontalInset);cx.save();cx.translate(0,SF2CECAMERA.state.main);cx.filter=aiStageFilter();SF2AISCENE.ryuFloor(cx,aiSceneryProjection().camera-aiHorizontalInset,w);cx.restore();}
   cx.translate(aiHorizontalInset,0);return destination;
@@ -2745,14 +2747,14 @@ function aiWorldEnd(destination,zoom){
     const x=(focus.x-Math.floor(G.cam)+aiHorizontalInset)*zoom,y=GROUND*(1-zoom)+focus.y*zoom;
     // Clamp the crop to the composed scenery, including at either stage wall.
     const tx=Math.max(W*(1-scale),Math.min(0,(1-scale)*x+(W/2-x)*focus.weight));
-    const top=GROUND*(1-zoom)+aiWorldTop*zoom,bottom=top+aiWorldSurface.height*zoom;
+    const top=GROUND*(1-zoom)+aiWorldTop*zoom,bottom=top+aiWorldHeight*zoom;
     const ty=Math.max(H-bottom*scale,Math.min(-top*scale,(1-scale)*y+((focus.screenY??H*.55)-y)*focus.weight));
     cx.translate(tx,ty);cx.scale(scale,scale);
   }
-  cx.translate(0,GROUND*(1-zoom)+(AI_FINISHERS?.cameraLock()?.panY||0));cx.scale(zoom,zoom);const projection=cx.getTransform();cx.drawImage(aiWorldSurface,0,aiWorldTop);cx.restore();if(window.SF2Graphics)cx=SF2Graphics.beginWorld(aiWorldSurface,aiWorldTop,projection);
+  cx.translate(0,GROUND*(1-zoom)+(AI_FINISHERS?.cameraLock()?.panY||0));cx.scale(zoom,zoom);const projection=cx.getTransform();if(!window.SF2Graphics)cx.drawImage(aiWorldSurface,0,aiWorldTop);cx.restore();if(window.SF2Graphics)cx=SF2Graphics.beginWorld(aiWorldSurface,aiWorldTop,projection,{width:aiWorldWidth,height:aiWorldHeight});
 }
 function renderGame(){if(G.scene==='bonus')return bonusrender();if(G.scene!=='fight'){scenerender();AI_FINISHERS?.drawResult(cx);return;}if(VER.cur==='CE'&&G.stage===4)window.SF2CESTAGEBOAT?.advance(ceStageClock());if(aiEnabled()&&AI_FINISHERS?.cameraLock()){AI_FINISHERS.refreshCamera();camera();}const c=aiEnabled()?Math.floor(G.cam):G.cam,ground=GROUND+(VER.cur==='CE'&&window.SF2CECAMERA?SF2CECAMERA.state.main:0),view=VER.cur==='CE'&&window.SF2CECAMERA?.poses||P;cx.fillStyle='#000';cx.fillRect(0,0,W,H);const aiZoom=W/aiViewWidth(),aiDestination=aiEnabled()?aiWorldBegin(aiViewWidth()):null;try{stagedraw(false);if(aiEnabled()){cx.save();cx.translate(-aiHorizontalInset,0);const f=aiAtmosphereFrame(ground);SF2AIATMOSPHERE.clouds(cx,f,'far');SF2AIATMOSPHERE.clouds(cx,f,'near');SF2AIATMOSPHERE.mist(cx,f,'back');cx.restore();}
-  if(AI_FINISHERS?.shade()){cx.save();cx.fillStyle='rgba(0,0,0,'+AI_FINISHERS.shade()+')';cx.fillRect(-aiHorizontalInset,aiWorldTop,aiWorldSurface.width,aiWorldSurface.height);cx.restore();}
+  if(AI_FINISHERS?.shade()){cx.save();cx.fillStyle='rgba(0,0,0,'+AI_FINISHERS.shade()+')';cx.fillRect(-aiHorizontalInset,aiWorldTop,aiWorldWidth,aiWorldHeight);cx.restore();}
   aiBloodDraw(c,ground,true);
   if(aiEnabled()){for(const p of view){const art=fighterArt(p);SF2AISHADOW.draw(cx,art.image,art.rect,p,(p.X>>8)-c,ground,G.round,p.fid===11&&p.CECLAW?.equipped!==false?{bounds:fighterBounds(p),paint:g=>SF2CEVEGACLAW.draw(g,p,0,0,art.alternate)}:null);}}else if(VER.cur==='CE'&&window.SF2CESHADOW)for(const p of view){const f=isEvilKen(p)?SF2AIEvilKen.shadow(p,G.stage):SF2CESHADOW.frame(p,G.stage);if(f)fimgKind('object',f.image,(p.X>>8)-c+f.x,ground+f.y);}
 
@@ -2772,7 +2774,7 @@ function renderGame(){if(G.scene==='bonus')return bonusrender();if(G.scene!=='fi
 
   if(VER.cur==='CE')window.SF2CEPROJECTILES?.drawEffects(cx,ground,c,{contactImage:index=>AI_IMPACT_IMAGES[index],image:(im,kind)=>ceFadeState()?SF2CEFADE.image(im,G.fade,kind):im});
 
-  aiBloodDraw(c,ground);AI_FINISHERS?.draw(cx,c,ground,'front');AI_FINISHERS?.drawFire(cx,c,ground);stagedraw(true);if(aiEnabled()){cx.save();cx.translate(-aiHorizontalInset,0);SF2AIWEATHER.rain(cx,aiWeather(),G.AIMatchSeed,G.cam-aiHorizontalInset,aiViewWidth(),ground,aiWorldTop,aiWorldSurface.height);const f=aiAtmosphereFrame(ground);SF2AIATMOSPHERE.mist(cx,f,'front');SF2AIATMOSPHERE.petals(cx,f);if(G.stage!==0&&G.stage!==11)SF2AIWEATHER.atmosphere(cx,{...f.s,level:0},G.AIMatchSeed,G.cam-aiHorizontalInset,aiViewWidth(),ground);cx.restore();}}finally{if(aiDestination)aiWorldEnd(aiDestination,aiZoom);}if(AI_FINISHERS?.banner())tx(AI_FINISHERS.banner(),W/2,76,16,'#ffdd00','#990000');if(AI_FINISHERS?.counter())tx(AI_FINISHERS.counter(),W/2,65,12,'#ffdd00','#990000');bar(32,P[0].HP,0,P[0].HPD,aiMax(P[0]));bar(208,P[1].HP,1,P[1].HPD,aiMax(P[1]));
+  aiBloodDraw(c,ground);AI_FINISHERS?.draw(cx,c,ground,'front');AI_FINISHERS?.drawFire(cx,c,ground);stagedraw(true);if(aiEnabled()){cx.save();cx.translate(-aiHorizontalInset,0);SF2AIWEATHER.rain(cx,aiWeather(),G.AIMatchSeed,G.cam-aiHorizontalInset,aiViewWidth(),ground,aiWorldTop,aiWorldHeight);const f=aiAtmosphereFrame(ground);SF2AIATMOSPHERE.mist(cx,f,'front');SF2AIATMOSPHERE.petals(cx,f);if(G.stage!==0&&G.stage!==11)SF2AIWEATHER.atmosphere(cx,{...f.s,level:0},G.AIMatchSeed,G.cam-aiHorizontalInset,aiViewWidth(),ground);cx.restore();}}finally{if(aiDestination)aiWorldEnd(aiDestination,aiZoom);}if(AI_FINISHERS?.banner())tx(AI_FINISHERS.banner(),W/2,76,16,'#ffdd00','#990000');if(AI_FINISHERS?.counter())tx(AI_FINISHERS.counter(),W/2,65,12,'#ffdd00','#990000');bar(32,P[0].HP,0,P[0].HPD,aiMax(P[0]));bar(208,P[1].HP,1,P[1].HPD,aiMax(P[1]));
   {const R='#ee6644',B='#0044aa';txw('1P',6,9,R,B,'left');txw(P[0].SCORE||0,113,9,R,B);txw(G.hisc=Math.max(G.hisc||RK[0].s,P[0].SCORE||0,P[1].SCORE||0),247,9,R,B);txw('2P',268,9,R,B,'left');if(G.mode2p||P[1].SCORE)txw(P[1].SCORE||0,377,9,R,B);}
 
   if(!(G.gph===2&&G.ko&&(G.tick>>3)&1))fimg(KOI,176,19);const t=Math.max(0,G.timer);
@@ -2808,7 +2810,7 @@ const SN_HIT=[16,18,11],SN_BLOCK=29,SN_WHIFF=4,SN_KO=77,SN_ROUND=53,SN_NUM=54,SN
 
 const VOICE={0:[72,73,74],4:[72,73,74],3:[71,0,0],7:[69,70,0]};
 
-let AC=null,MG=null,muted=false;const SB={};
+let AC=null,MG=null,muted=window.SF2Turbo?.preferences().sound===false;const SB={};
 
 const soundStats={voices:0,pending:0,delivered:0};
 // Render only the finishing move through a separate, silent sound-board instance.
@@ -3244,7 +3246,7 @@ const FRMS=1000/59.637;  /* CPS1 vertical refresh (59.637Hz), the arcade game sp
 
 function loop(now){if(window.SF2.freeze){last=now;requestAnimationFrame(loop);return;}accum+=Math.min(250,now-last);last=now;let advanced=false;while(accum>=FRMS){step();accum-=FRMS;advanced=true;}if(!aiEnabled()||advanced)render();requestAnimationFrame(loop);}
 
-window.SF2={suspendForTurbo(){G.TurboResumeAudio=AC?.state==='running';clearinput();SF2.freeze=1;AC?.suspend().catch(()=>{});},resumeFromTurbo(){clearinput();CONTROL.paused=false;G.menu=4;G.st=0;SF2.freeze=0;if(G.TurboResumeAudio)AC?.resume().catch(()=>{});delete G.TurboResumeAudio;},health:{alive:hpAlive,damage:hpDamage},VER,setEdition,get edition(){return VER.edition;},aiRoom,aiViewWidth,get paused(){return CONTROL.paused;},clearInput:clearinput,boxw,setver,get FIA(){return FIA},get FI(){return FI},get IDEL(){return IDEL},set IDEL(v){IDEL=v;IQ.length=0},music,LVL,musOpts,MUSC,STM,get SN(){return SN},D,G,P,startfight,step,render,resetmatch,down,pads,snd,audioInit,SB,startarcade,matchend,bonusinit,get RK(){return RK},get cmdlog(){return G.cmdlog},soundStats};
+window.SF2={get online(){return netActive;},renderStats:()=>({active:[aiWorldWidth,aiWorldHeight],capacity:[aiWorldSurface.width,aiWorldSurface.height],worldAllocations:aiWorldAllocations}),pause(){if(netActive)return;CONTROL.paused=true;clearinput();},resume:resumeGame,select:nativeSelect,restart(){resumeGame();resetmatch();},menuTitle(){resumeGame();go('title');},setSound(on){muted=!on;SF2Turbo.savePreferences({sound:!muted});audioInit();if(MG)MG.gain.value=muted?0:1;return !muted;},get sound(){return !muted;},suspendForTurbo(){G.TurboResumeAudio=AC?.state==='running';clearinput();SF2.freeze=1;AC?.suspend().catch(()=>{});},resumeFromTurbo(){clearinput();CONTROL.paused=false;G.menu=4;G.st=0;SF2.freeze=0;if(G.TurboResumeAudio)AC?.resume().catch(()=>{});delete G.TurboResumeAudio;},health:{alive:hpAlive,damage:hpDamage},VER,setEdition,get edition(){return VER.edition;},aiRoom,aiViewWidth,get paused(){return CONTROL.paused;},clearInput:clearinput,boxw,setver,get FIA(){return FIA},get FI(){return FI},get IDEL(){return IDEL},set IDEL(v){IDEL=v;IQ.length=0},music,LVL,musOpts,MUSC,STM,get SN(){return SN},D,G,P,startfight,step,render,resetmatch,down,pads,snd,audioInit,SB,startarcade,matchend,bonusinit,get RK(){return RK},get cmdlog(){return G.cmdlog},soundStats};
 AI_FINISHERS=window.SF2AIFINISHERS?.bindSF2()||null;
 window.SF2CESTAGEANIMATIONS?.setSound(sfxc);
 
@@ -3431,7 +3433,7 @@ window.SF2AI={
 
   },
 
-  setSound(on){muted=!on;audioInit();if(MG)MG.gain.value=muted?0:1;return !muted;},
+  setSound(on){muted=!on;SF2Turbo.savePreferences({sound:!muted});audioInit();if(MG)MG.gain.value=muted?0:1;return !muted;},
 
   clearInput(){clearinput();},
 

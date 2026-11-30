@@ -67,3 +67,10 @@ A local8-second real-time comparison replaced483AudioBuffers and483single-use so
 The main version menu now offers Super Street Fighter II Turbo and Super Street Fighter II Turbo AI Edition. Both use its1P Arcade and2P Versus entries, operator difficulty and Turbo speed. They run inside the same browser window; the native runtime remains isolated internally. The secondary native options/navigation screen is hidden in this unified route. Escape/Space pauses or resumes; M controls sound; Back returns to the main version menu.
 
 Turbo AI enables the already implemented native blood presentation and two-button special shortcuts. Turbo disables those extensions. This integration does not add CE AI Edition's Final Fight guests, possessed roster, dynamic wide camera or death combos to Super Turbo. Online Turbo versus is not implemented;2P Versus here is local. Native CPU code, timing, ROM assets, audio mixer and WASM are unchanged. Four local UI routes reach original native combat (1P/2P for each edition), with both fallback counters zero. Native selection after launch uses original inputs; no RAM/health/ladder/RNG writes. Full new per-stage Super performance coverage remains separate from the22-stage CE/AI audit.
+
+
+### Shared in-game options (0.1.161)
+
+Both main-window Super variants use the same persisted sound, screen-size and graphics-mode preferences as WW/CE/AI. Start/Enter in combat or Escape opens the common menu, with Resume, character selection, restart and version menu. The normal parent launch enables native WebAudio when shared sound is on; mute persists across editions. Super uses the existing Original/2x/4x MMPX renderer. Browser gain output and simulated standard-pad Start are tested; physical speakers and controllers are not certified. Native engine and prepared payload are unchanged.
+
+The main engine exposes one sound switch, without separate music/SFX gain preferences. Both Turbo variants now share difficulty/speed. Original editions retain engine-specific difficulty/timer choices because their board options differ. No unsupported board option is simulated.

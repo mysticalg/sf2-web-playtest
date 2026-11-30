@@ -1,6 +1,6 @@
 # AI Edition finishers
 
-Current contact pauses: ordinary real contacts hold both poses for ten physical scene ticks (about 167 ms at 60 Hz); the rare late flurry holds for three ticks. This caps all contacts, including multiple windows of one move, at six ordinary or twenty rare hits per second. Full native animations and actual contact windows remain authoritative, so many moves are slower. Final audio/effects trigger immediately, with cleanup deferred through the hold. See [current travel and motion behavior](AI-FINISHER-TRAVEL.md).
+Current death-combo contacts add no impact hold. Normal attacks cancel recovery after their last real collision window. Source multihit specials keep their active sequence: whirlwind front windows and both uppercut active poses connect before chaining. Uppercuts retain their full final active pose; the selected finishing special completes its controller. Startup and active animation durations remain visible. See [current travel and motion behavior](AI-FINISHER-TRAVEL.md).
 
 After an unblocked final-round KO, the winner gets a short **FINISH THEM** window. This is available when that winner already has one round win. The first-round KO, double KO, timeout and lethal guard chip keep their ordinary round handling. Practice mode disables finishers.
 
@@ -99,3 +99,14 @@ The airborne spacing planner now counts exact overlap intervals instead of exhau
 Guile's extended sky reuses bounded cached night/sunset shading before enlargement. Static384/768 day/night checks retain identical pixels; the prior wide-night readback raster cost around120ms falls to around25ms on this machine. The59.637Hz gameplay clock, move timing and deliberate hit/KO pauses are unchanged. No hardware-load stall emulator was found in this JavaScript stage path. Intermittent lag on other machines/effects may still have other causes.
 
 The wider performance check covers all12 base stages and all10 selectable guest-stage routes at384/768, day/night, plus all12 base stages under all7 weather conditions at sunset. These are static raster fixtures, not full hardware-frame certification. Original/CE simulations remain unchanged. Headless Chrome reports SwiftShader, so quoted frame costs describe that software-backed test environment. The real-input Guile replay preserves every sampled gameplay hash; one intermediate captured image differs at two outermost-edge pixels by one channel unit, while the other captures and final image match. This is disclosed Canvas subpixel/filter rounding, not an exact moving-raster claim. No image-difference threshold was invented to turn that retained comparison into a pass. Remaining slow cases and Super-stage performance sampling remain reported separately.
+
+
+## 0.1.161 connected-juggle correction
+
+Zero horizontal drift was insufficient in160: independent vertical launches, contact holds and waiting for separate arcs caused visible gaps. Automatic normal juggling now lifts the pair together and descends before the next grounded special. Both uppercut active poses admit real rectangle-tested contacts, and the final active pose plays fully. Pre-prompt recovery remains unchanged. Native special startup and active animation still create intervals between impacts.
+
+Fresh normal buttons, command motions and special shortcuts during the chain queue extra real moves after the current move completes its required hits. They extend the plan instead of replacing the terminal selected special. Held inputs do not repeat. CPU-generated inputs do not extend the plan. Normal playback accelerates with progress and contact count, with no fixed contact interval or eight-substep ceiling. Specials retain their full source sequence and clock; acceleration never skips collision windows.
+
+Focused central and edge chains cover both facings, source contact rectangles, eleven observed Ken heavy whirlwind contacts, both uppercut active-pose contacts and full landing. Controlled final-round fixtures are not full natural Arcade runs.
+
+The ordinary AI jump-kick/juggle route inherited a14-update impact freeze. That AI-only juggle hold is now two updates. WW/CE timing and other combat remain unchanged. The nearest-offset planner is checked against360 former search results. World canvas backing capacity is retained while its logical dimensions and clip remain unchanged;88 all-stage static views retain identical pixels. The paced software-renderer profile still exceeds a60fps frame budget in some views; reducing allocations is not a universal framerate guarantee.

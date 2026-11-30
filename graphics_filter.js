@@ -113,7 +113,7 @@
   }
   // AI world is magnified before camera projection, then composited directly
   // into the display buffer. HUD remains an independent logical pixel layer.
-  let worldFrame=null,overlay=null,overlayContext=null;
+  let worldFrame=null,overlay=null,overlayContext=null,nativeWorldPending=false;
   const magnifyCaches=new Map();
   function magnify(canvas,factor,key,rect=null){
     if(key==='world'&&factor===2){const gpu=window.SF2GPUMMPX?.render(canvas,rect,scale2x);if(gpu)return gpu;}
@@ -135,12 +135,15 @@
     if(changed){acceleratedScale2x(src,w,h,c.two);if(factor===4)acceleratedScale2x(c.two,w*2,h*2,c.four);c.context.putImageData(c.image,0,0);c.previous.set(src);c.valid=true;c.updates=(c.updates||0)+1;}else c.hits=(c.hits||0)+1;
     return c.canvas;
   }
-  function beginWorld(surface,top,matrix){
+  function beginWorld(surface,top,matrix,active={width:surface.width,height:surface.height}){
     if(!overlay){overlay=document.createElement('canvas');overlay.width=width;overlay.height=height;overlayContext=overlay.getContext('2d',{willReadFrequently:true});}
     overlayContext.setTransform(1,0,0,1,0,0);overlayContext.clearRect(0,0,width,height);overlayContext.imageSmoothingEnabled=false;
-    worldFrame={surface,top,matrix};return overlayContext;
+    worldFrame={surface,top,matrix,width:active.width,height:active.height};return overlayContext;
   }
-  function finishWorld(){if(worldFrame)nativeContext.drawImage(overlay,0,0);}
+  function finishWorld(){if(worldFrame)nativeWorldPending=true;}
+  // The display already composites world + HUD. Reconstruct the compatibility
+  // logical canvas only when requested, instead of drawing that world twice.
+  function logicalCanvas(){if(nativeWorldPending&&worldFrame){const f=worldFrame;nativeContext.save();nativeContext.setTransform(1,0,0,1,0,0);nativeContext.fillStyle='#000';nativeContext.fillRect(0,0,width,height);nativeContext.setTransform(f.matrix);nativeContext.drawImage(f.surface,0,f.top);nativeContext.setTransform(1,0,0,1,0,0);nativeContext.drawImage(overlay,0,0);nativeContext.restore();nativeWorldPending=false;}return native;}
   function presentWorld(){
     const factor=Math.max(2,scale()),f=worldFrame,m=f.matrix;
     if(display.width!==width*factor||display.height!==height*factor){display.width=width*factor;display.height=height*factor;displayContext=display.getContext('2d');validPrevious=false;outputImage=null;}
@@ -148,7 +151,7 @@
     displayContext.setTransform(1,0,0,1,0,0);displayContext.clearRect(0,0,display.width,display.height);displayContext.imageSmoothingEnabled=false;
     // Only filter visible world rows, with three native pixels of MMPX
     // neighbourhood on each side. Offscreen camera/SKO padding stays unfiltered.
-    const crop=mode==='original'?{x:0,y:0,w:f.surface.width,h:f.surface.height}:(()=>{const x=Math.max(0,Math.floor(-m.e/m.a)-3),y=Math.max(0,Math.floor(-m.f/m.d-f.top)-3),right=Math.min(f.surface.width,Math.ceil((width-m.e)/m.a)+3),bottom=Math.min(f.surface.height,Math.ceil((height-m.f)/m.d-f.top)+3);return{x,y,w:Math.max(1,right-x),h:Math.max(1,bottom-y)};})();
+    const crop=mode==='original'?{x:0,y:0,w:f.width,h:f.height}:(()=>{const x=Math.max(0,Math.floor(-m.e/m.a)-3),y=Math.max(0,Math.floor(-m.f/m.d-f.top)-3),right=Math.min(f.width,Math.ceil((width-m.e)/m.a)+3),bottom=Math.min(f.height,Math.ceil((height-m.f)/m.d-f.top)+3);return{x,y,w:Math.max(1,right-x),h:Math.max(1,bottom-y)};})();
     // At wide zoom one native texel already covers about one display pixel.
     // Avoid magnifying the whole world only to shrink it back down; retain
     // original sprite pixels and keep the HUD independently filtered.
@@ -201,6 +204,6 @@
     if(!display||e.code!=='KeyG'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof Element&&e.target.closest('select,input,textarea,[contenteditable=true]'))return;
     e.preventDefault();e.stopImmediatePropagation();setMode(modes[(modes.indexOf(mode)+1)%modes.length]);display.focus({preventScroll:true});
   });
-  window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.surface.width,sourceHeight:worldFrame.surface.height}:null;},attach,present,setMode,scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return native;},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
+  window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;nativeWorldPending=false;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.width,sourceHeight:worldFrame.height}:null;},attach,present,setMode,scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return logicalCanvas();},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
   if(new URLSearchParams(location.search).get('edition')==='ai'&&mode!=='original'){const warm=()=>window.SF2GPUMMPX?.warmup(scale2x);if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
 })();

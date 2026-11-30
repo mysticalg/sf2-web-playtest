@@ -68,7 +68,8 @@ window.SF2AIFINISHERS.bindSF2=()=>{
     // This is the same strict-overlap search/tie order as the pixel-grid scan,
     // without testing every gap against every hurt box on the update thread.
     const difference=new Int16Array(count+1);
-    for(let offset=-96;offset<=96;offset+=2){
+    const offsets=Array.from({length:97},(_,i)=>i*2-96).sort((a,b)=>Math.abs(a-relativeHeight)-Math.abs(b-relativeHeight)||a-b);
+    for(const offset of offsets){if(best&&boxes.length*10-Math.abs(offset-relativeHeight)*1000<best.score)break;
      difference.fill(0);
      for(const b of boxes){const intervals=[];
       for(const h of hurt){if(Math.abs(b[1]-offset-h[1])>=b[3]+h[3]-3)continue;const radius=b[2]+h[2]-5,centre=-b[0]-h[0];if(radius<=0)continue;
@@ -158,12 +159,12 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   return{duration:600,contacts:[],nativeSlot:p.cur,nativeName:p.anim.name,action,projectileOrder:new Map()};
  }
  function contactChainReady(p,d){
-  return !!lastMove?.contactFinished&&finisher.view()?.phase==='combo'&&!d.AINativeHeld&&!d.AIFFHeld&&!d.CEHHV&&d.CETHV?.kind!=='held'&&!(d.CEBV?.phase===0);
+  return !!lastMove?.contactFinished&&!(p.CES?.kind==='upper'&&p.aidx<=p.anim.ents.findLastIndex(e=>e[6]?.[2]))&&finisher.view()?.phase==='combo'&&!d.AINativeHeld&&!d.AIFFHeld&&!d.CEHHV&&d.CETHV?.kind!=='held'&&!(d.CEBV?.phase===0);
  }
  function animate(p,move,age,d){
-  const victimX=d.X;anchorVictim(d,victimX);
+  const victimX=d.X,victimY=d.Y;anchorVictim(d,victimX);
   if(contactChainReady(p,d))return{done:true,advance:false,contactChain:true};
-  if(G.hfz>0){G.hfz--;return{advance:false};}
+  if(G.hfz>0)G.hfz=0; // Native impact freezes must not stall an authored death chain.
   const special=move.action.kind==='special';let keys=0;
   if(special&&p.MV?.style)lastMove.style=p.MV.style;
   if(move.escapeFollowup&&!move.followupStarted){
@@ -205,7 +206,10 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   const priorContacts=lastMove.contacts,trajectory=special&&p.MV?.kind==='tat'&&priorContacts>0&&!victimOwned(d)?{VX:d.VX,VY:d.VY,AX:d.AX,AY:d.AY,KB:d.KB}:null;
   for(const o of[...(p.AIFFBullets||[]),...(p.AIFFGrenades||[])])if(!move.projectileOrder.has(o))move.projectileOrder.set(o,move.projectileOrder.size);
   lastMove.projectileOrder=move.projectileOrder;
-  fbmove(p);const probe=hitprobe(p);hitcheck(p,probe);fbhit(p);fbafter(p);anchorVictim(d,victimX);
+  // The paired uppercut lift keeps every original attack window in reach.
+  // No fabricated hit: hitcheck still requires the actual source rectangles.
+  if(special&&p.CES?.kind==='upper'&&!victimOwned(d)){p.X=attackX;const a=boxw(p,4),h=boxw(d,1);if(a&&move.upperWindow!==p.aidx){move.upperWindow=p.aidx;p.hitdone=0;}if(a&&h)d.Y=Math.max(0,d.Y+Math.round((a[1]-h[1])*256));}
+  fbmove(p);const probe=hitprobe(p);finisher.withImpact(p,{kind:'melee',object:p,box:boxw(p,4),hurt:[0,1,2].map(k=>boxw(d,k))},()=>hitcheck(p,probe));finisher.withImpact(p,{kind:'projectile',object:p,box:p.FBON?fbbox(p):null,hurt:[0,1,2].map(k=>boxw(d,k))},()=>fbhit(p));fbafter(p);anchorVictim(d,victimX);if(special&&!victimOwned(d)&&!finisher.view()?.finalStrike){if(p.CES?.kind!=='upper')d.Y=victimY;d.VY=d.AY=0;}
   // A multihit whirlwind follows its first real launch arc. Later real spin
   // contacts change the hurt pose without restarting that arc on every pulse.
   if(trajectory&&lastMove.contacts>priorContacts&&protectedVictim(d)&&!victimOwned(d))Object.assign(d,trajectory);
@@ -235,7 +239,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   art:nativeArt,anatomy,mouth:aiMouth,damagePose,
   captureSource:(w,d,source)=>({...source,special:source.special??(w.ST===11&&!['throw','athrow','ai-rift'].includes(w.MV?.kind))}),
   prepare(w,d){deathVoicePlayed=false;savedDeathVoice=AI_SPECIAL_VOICES[w.i];resetActor(w);resetActor(d);for(const p of[w,d])SF2AIFFChair.dismount(p,'finisher');normalPlans.clear();SF2CEDHALSIM.reset(G,P);window.SF2AIHeroWeapons?.disarm(d,d.FACE?-1:1);window.SF2AIHeroWeapons?.cancelFlights(null,aiRoom());inputPrevious=w.KEYS;promptPrevious=0;d.AIFinishProtected=true;d.HP=1;d.HPD=0;G.hfz=G.slow=0;G.CESpecialObjects=null;delete G.CESpecialSlow;AI_RETCH[d.i]=null;AI_FLOOR_COUGHS[d.i]=null;AI_DEATH_FX.length=0;},
-  input(w,phase){const keys=w.KEYS,nw=keys&~inputPrevious,rel=inputPrevious&~keys,events=motion(w,keys,nw,rel);inputPrevious=keys;if(phase!=='prompt')return;for(const event of events){const index=w.F.moves.findIndex(m=>m.inp===event[0]&&m.btn===event[1]);if(index>=0&&finisher.request(w.i,{index,strength:event[2]},{fresh:true,serial:G.tick}))break;}},
+  input(w,phase){const keys=w.KEYS,nw=keys&~inputPrevious,rel=inputPrevious&~keys,events=motion(w,keys,nw,rel);inputPrevious=keys;if(!['prompt','approach','combo'].includes(phase))return;for(const event of events){const index=w.F.moves.findIndex(m=>m.inp===event[0]&&m.btn===event[1]);if(index>=0&&finisher.request(w.i,{index,strength:event[2]},{fresh:true,serial:G.tick}))break;}},
   // Native knockdown physics, a one-second floor hold, then half-speed get-up.
   recover(d){fallst(d,7,d.FACE?-1:1);recovery={phase:'fall',age:0,hold:0};return 20;},
   recoverStep(d){recovery.age++;if(recovery.phase==='fall'){update(d);clampx(d);if(d.Y<=0&&d.cur===29){recovery.phase='floor';d.VX=d.VY=0;}}
@@ -248,7 +252,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   specials:p=>SF2AIRULES.mapping(p).filter(m=>m.command!=='rift'&&(!m.command||isEvilKen(p))).map(m=>({...m})),
   rotationMoves(p,moves){const selected=p.F.moves[finisher.info().request?.index],reserveKnife=p.aiProfile==='cody'&&['hero-knife','hero-knife-throw'].includes(selected?.style);return moves.filter(m=>m.command?isEvilKen(p):p.F.moves[m.index]?.kind!=='evade'&&!['escape','movement'].includes(p.F.moves[m.index]?.role)&&(!reserveKnife||['hero-uppercut','hero-knife'].includes(p.F.moves[m.index]?.style)));},
   valid:(p,m)=>m.command?isEvilKen(p):!!p.F.moves[m.index]&&(window.SF2AIHeroWeapons?.validMove(p,p.F.moves[m.index])??true),
-  isCPU:p=>p.i===1&&!G.mode2p,
+  isCPU:p=>p.i===1&&(!G.mode2p||!!G.netBot),
   begin,animate,
   travel:(w,d,dx)=>aiFinisherTravel(w,d,dx),
   finishMove(p,move){if(lastMove)lastMove.finished={tick:G.tick,state:p.ST,slot:p.cur,entry:p.aidx,adone:p.adone,FBTK:p.FBTK,SPEND:p.SPEND,SPPH:p.SPPH,contactChain:!!move.contactChain};const y=p.Y;if(move.contactChain&&p.fid===7)SF2CEDHALSIM.cancelOwner?.(G,p);resetActor(p);if(move.contactChain){p.Y=y;const d=p.opp;SF2CESPECIAL.interrupt(d);for(const k of ['CETHV','CEBV','CEHHV','CEPF'])delete d[k];}},
@@ -361,6 +365,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   if(p.CES&&['hundredhands','legs','bird'].includes(p.CES.kind))return !futureNativeWindow(p);
   if(p.CES?.kind==='scissor')return p.anim.groups?.[p.aidx]===23;
   if(p.CES?.kind==='vegaroll'){const last=p.anim.ents.findLastIndex(e=>e[6]?.[2]);return p.aidx>=last;}
+  if(p.CES?.kind==='upper')return p.aidx>=p.anim.ents.findLastIndex(e=>e[6]?.[2]);
   if(p.MV?.kind!=='tat')return true;
   if(p.SPPH!==1)return false;
   const active=ent(p)[6];if(!active?.[2]||active[0]>0)return false;
@@ -391,7 +396,7 @@ window.SF2AIFINISHERS.bindSF2=()=>{
  const burn=Object.values(SF2CESPECIALDATA.fighters[0]).find(a=>a.name==='ceSpecialBurn15350'),frames=burn.extraArt.map(a=>{const image=new Image();image.src=SF2CESPECIALDATA.images[a.images[0]];return{image,rect:a.rect};});
  return Object.assign(finisher,{
   withImpact(owner,metadata,resolve){const previous=impactContext;impactContext={owner,...metadata};try{return resolve();}finally{impactContext=previous;}},
-  damage(d,amount,effect){if(!protectedVictim(d))return false;if(amount>0){lastDamage=G.tick;lastMove&&(lastMove.contacts++);const w=d.opp,target=lastMove?.action.command,current=w.AIEvilKen?.adapter.heat.move,impact=impactContext?.owner===w?impactContext:null,final=lastMoveFinal(w,target,current,impact),last=lastMoveContact(w,target,current,impact);if(lastMove)lastMove.contactFinished=last;if(lastMove&&lastMove.contactFrames.length<128)lastMove.contactFrames.push({tick:G.tick,slot:w.cur,entry:w.aidx,acc:w.acc,FBTK:w.FBTK,SPEND:w.SPEND,SPPH:w.SPPH,final,last,impact:impact?{kind:impact.kind,index:impact.object.index,order:lastMove.projectileOrder?.get(impact.object)}:null,attack:impact?.box||boxw(w,4),hurt:[0,1,2].map(k=>boxw(d,k))});finisher.notify(w,d,++contactSerial,{final});}d.HP=1;d.HPD=0;return true;},
+  damage(d,amount,effect){if(!protectedVictim(d))return false;if(amount>0){lastDamage=G.tick;lastMove&&(lastMove.contacts++);const w=d.opp,target=lastMove?.action.command,current=w.AIEvilKen?.adapter.heat.move,impact=impactContext?.owner===w?impactContext:null,final=lastMoveFinal(w,target,current,impact),last=lastMoveContact(w,target,current,impact);if(lastMove)lastMove.contactFinished=last;if(lastMove&&lastMove.contactFrames.length<128)lastMove.contactFrames.push({tick:G.tick,slot:w.cur,entry:w.aidx,acc:w.acc,FBTK:w.FBTK,SPEND:w.SPEND,SPPH:w.SPPH,final,last,impact:impact?{kind:impact.kind,index:impact.object.index,order:lastMove.projectileOrder?.get(impact.object)}:null,attack:impact?.box||boxw(w,4),hurt:impact?.hurt||[0,1,2].map(k=>boxw(d,k))});finisher.notify(w,d,++contactSerial,{final});}d.HP=1;d.HPD=0;return true;},
   nativeMove:()=>lastMove?{...lastMove,action:{...lastMove.action}}:null,
   previewContactWindow:(p,metadata)=>lastMoveFinal(p,lastMove?.action.command,p.AIEvilKen?.adapter.heat.move,metadata||(impactContext?.owner===p?impactContext:null)),
   sourceBox(p,k){const selected=p.AIFinishPose;if(!protectedVictim(p)||k>2||!selected||!(p.AIFFHeld||p.CETHV||p.CEBV))return undefined;const b=p.F.anims[selected.slot].ents[selected.entry][2+k];return b?.[2]?[(p.FACE?-b[0]:b[0])+p.X/256,b[1]+p.Y/256,b[2],b[3]]:null;},

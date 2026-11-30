@@ -35,7 +35,7 @@
   "localFilesVerified": 23,
   "soundProgramVersion": "1.04",
   "sourceFiles": 213,
-  "sourceArchiveSHA256": "d00a8b334ddf1490c334267f4c9bcb82d65426427383d209a135a4d05f550885",
+  "sourceArchiveSHA256": "eff5650cc4fe5f08c69bcfa905774a2be911c466ec476115346b425c50477960",
   "ordinaryInputArcade": {
     "winner": "Ryu",
     "roundWins": 24,
@@ -3075,5 +3075,10 @@
     ],
     "correspondingWebSourcesUpdated": true,
     "scope": "Main menu1P/2P; AI blood/shortcuts only; no Super death combos/guests/online integration claim. Earlier clean-source native rebuild receipts remain historical and native binary is unchanged."
+  },
+  "sharedOptions161": {
+    "nativeBinaryChanged": false,
+    "browserBridgeSHA256": "5e7f36fe75d9d5834a98dc43e89552051f41c8a43ce8aca624357168c7c8eaf5",
+    "scope": "Shared persisted sound/display and common Start menu. Native rebuild receipts elsewhere remain historical."
   }
 }

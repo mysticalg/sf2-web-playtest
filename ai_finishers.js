@@ -5,7 +5,7 @@
 'use strict';
 window.SF2AIFINISHERS=(()=>{
  const VERSION=7,ATTACK=1008,BUTTONS=Object.freeze([0,1,2,3,4,5]);
- const LIMITS=Object.freeze({hitstop:10,exceptionalHitstop:3,prompt:240,ready:20,cpu:48,move:600,sequence:15000,settle:100,trails:24,trailLife:90,trailDrift:420,pieces:6,emitters:10,bloodPacket:48});
+ const LIMITS=Object.freeze({hitstop:0,exceptionalHitstop:0,prompt:240,ready:20,cpu:48,move:600,sequence:15000,settle:100,trails:24,trailLife:90,trailDrift:420,pieces:6,emitters:10,bloodPacket:48});
  const PARTS=Object.freeze(['head','arm-left','arm-right','leg-left','leg-right','torso']);
  const COLORS=Object.freeze(['#b20b22','#d3132b','#ed263c']);
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -17,7 +17,7 @@ window.SF2AIFINISHERS=(()=>{
   const sweep=buttons.indexOf(5);[buttons[sweep],buttons[5]]=[buttons[5],buttons[sweep]];
   return{hits,buttons,exceptional};
  }
- function comboPace(progress){const t=clamp(progress,0,1);return .8+2.2*t*t;}
+ function comboPace(progress,contacts=0){const t=clamp(progress,0,1);return 2+8*t*t+contacts*.15;}
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
  function hull(points){const a=points.sort((p,q)=>p[0]-q[0]||p[1]-q[1]),cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),lo=[],hi=[];for(const p of a){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}for(let i=a.length-1;i>=0;i--){const p=a[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}lo.pop();hi.pop();return lo.concat(hi);}
  function copyArt(art){if(!art?.image||!art.rect)return null;const r=art.rect,c=canvas(r[2],r[3]);c.getContext('2d').drawImage(art.image,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return{...art,image:c,rect:[0,0,r[2],r[3],r[4],r[5]]};}
@@ -88,14 +88,27 @@ window.SF2AIFINISHERS=(()=>{
    s.victimPose=copyArt(host.art(d));s.parts=partition(s.victimPose,host.anatomy?.(d,s.victimPose));s.remaining=copyArt(s.victimPose);s.prepared=true;s.readyDuration=Math.max(config.ready,Math.min(300,host.recover?.(d)||0));
    const c=context();s.anchor={x:d.X/256,y:0,face:d.FACE};host.position(d,s.anchor);host.camera?.(w,true);event('prepared',{pixels:s.parts.pixelCount});
   }
+  function enqueue(slot,action){
+   const s=state,c=context();if(!s||slot!==s.winner||host.isCPU?.(c.players[slot])||!['combo','approach'].includes(s.phase)||s.finalStrike)return false;
+   const queue=s.inputQueue??=[],last=queue.at(-1);s.inputQueue=queue;
+   // A recognized command takes precedence over the same edge's single button.
+   if(last?.tick===c.tick){if(action.kind!=='special')return false;last.action=action;}
+   else queue.push({tick:c.tick,action});
+   event('player-input',{kind:action.kind,button:action.button??null,index:action.index??null});return true;
+  }
   function request(slot,move,meta={}){
-   const s=state,c=context();if(!s||s.phase!=='prompt'||slot!==s.winner||meta.fresh!==true||meta.serial===s.lastInput)return false;
+   const s=state,c=context();if(s&&s.phase!=='prompt'&&meta.fresh===true){const own=s.moves.find(m=>m.index===move?.index&&(m.command||null)===(move?.command||null));return !!own&&host.valid?.(c.players[slot],own)!==false&&enqueue(slot,{kind:'special',...own,strength:clamp(move.strength??own.strength??2,0,2),player:true});}if(!s||s.phase!=='prompt'||slot!==s.winner||meta.fresh!==true||meta.serial===s.lastInput)return false;
    const own=s.moves.find(m=>m.index===move?.index&&(m.command||null)===(move?.command||null));if(!own||host.valid?.(c.players[slot],own)===false)return false;
    s.lastInput=meta.serial??c.tick;s.request={...own,strength:clamp(move.strength??own.strength??2,0,2)};s.phase='approach';s.phaseStart=c.tick;s.comboStart=c.tick;s.rotation=s.plan.buttons.map(button=>({kind:'normal',button}));const pool=(host.rotationMoves?.(c.players[slot],s.moves)||s.moves).filter(m=>host.valid?.(c.players[slot],m)!==false);if(pool.length)for(let stage=12,n=0;stage<s.rotation.length;stage+=7,n++)s.rotation[stage]={kind:'special',...pool[(hash(s.id,71)+n)%pool.length],strength:pool[(hash(s.id,71)+n)%pool.length].strength??2,rotation:true};s.directionPrevious=(c.keys?.[slot]??c.players[slot].KEYS??0)&12;s.posture=s.requestedPosture='standing';host.start?.(c.players[slot]);host.banner?.('');event('triggered',{index:own.index,command:own.command||null});return true;
   }
   function input(slot,keys){
    const s=state;if(!s||slot!==s.winner)return false;const now=keys&ATTACK,prev=s.lastKeys;s.inputBlocked&=now;s.lastKeys=now;
-   if(s.phase!=='prompt')return false;
+   if(s.phase!=='prompt'){
+    if(!['combo','approach'].includes(s.phase)||!((now&~prev)&~s.inputBlocked))return false;
+    const special=s.moves.find(m=>m.mask&&now===m.mask&&(prev&m.mask)!==m.mask&&!(s.inputBlocked&m.mask));
+    if(special)return enqueue(slot,{kind:'special',...special,strength:special.strength??2,player:true});
+    let accepted=false;for(let button=0;button<6;button++)if((now&~prev)&(16<<button))accepted=enqueue(slot,{kind:'normal',button,player:true})||accepted;return accepted;
+   }
    const move=s.moves.find(m=>m.mask&&(now===m.mask)&&((prev&m.mask)!==m.mask)&&!(s.inputBlocked&m.mask));
    return move?request(slot,move,{fresh:true,serial:context().tick}):false;
   }
@@ -124,11 +137,11 @@ window.SF2AIFINISHERS=(()=>{
    const s=state;if(s.finalStrike)return;const c=context(),finalStage=s.stage===s.plan.buttons.length,special=action().kind==='special',key=s.stage+':'+id;if(s.seen.has(key))return;s.seen.add(key);if(s.stageContacts>0)s.plan.hits++;s.contacts++;s.lastContact=c.tick;
    const [w,d]=actors();s.travelDirection??=d.X>=w.X?1:-1;host.damagePose?.(d,s.contacts,{special,final:finalStage&&canFinish});if(finalStage&&canFinish){s.victimPose=copyArt(host.art(d));s.parts=partition(s.victimPose,host.anatomy?.(d,s.victimPose));s.remaining=copyArt(s.victimPose);}const a=s.parts.parts[0],p=host.mouth?.(d)||cutPoint(a);s.recoil=0;s.stageContacts++;
    const progress=s.stage/s.plan.buttons.length*6;blood(p,10+s.stage,1+progress*.11);host.stain?.(d,1+progress*.2);host.impact?.({winner:w,victim:d,button:s.plan.buttons[s.stage]??null,special,contact:id,sequence:s.contacts,progress:s.stage/s.plan.buttons.length});event('contact',{stage:s.stage,id,section:section(),winnerY:w.Y/256,victimY:d.Y/256});sampleTrail();const frames=s.plan.exceptional&&s.stage/s.plan.buttons.length>=.75?config.exceptionalHitstop:config.hitstop;s.hitstopUntil=c.tick+frames;s.normalBudget=0;event('hitstop',{frames,until:s.hitstopUntil});
-   if(!special&&(s.stage===5||s.victimMotion||d.Y>0||action().button===5)){const dir=d.X>=w.X?1:-1;s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion={vx:0,vy:Math.min(s.anchor.y>0?7:10,Math.sqrt(2*.375*Math.max(0,192-s.anchor.y)))};s.recoil=0;if(s.launched===undefined){s.launched=c.tick;event('launch');}if(s.winnerMotion?.y>0)s.winnerMotion.vy=Math.max(s.winnerMotion.vy,2);event('juggle-bounce',{vx:s.victimMotion.vx,vy:s.victimMotion.vy});}
+   if(!special&&s.stage===5&&s.launched===undefined){s.launched=c.tick;s.winnerMotion??={y:w.Y/256,vy:0};s.winnerMotion.vy=9.5;event('launch');}
    if(finalStage&&canFinish&&!s.finalStrike){s.finalStrike=true;s.trails.length=0;event('trails-stopped');host.finalImpact?.({winner:w,victim:d,request:s.request});detach(['arm-left','arm-right','leg-left','leg-right','head','torso']);host.fire?.({winner:w,victim:d,point:p,request:s.request});event('final-strike');}
   }
   function section(){const s=state;if(s.rotation?.[s.stage]?.kind==='special'||s.stage===s.plan.buttons.length)return 'special';if(s.controlled)return s.posture==='airborne'?'air':s.posture;if(s.stage<5)return 'ground';if(s.stage===5)return 'launch';return (s.winnerMotion?.y||0)>0?'air':'ground';}
-  function contactInterval(){return state.plan.exceptional&&state.stage/state.plan.buttons.length>=.75?3:10;}
+  function contactInterval(){return 0;}
   function refreshRotation(){
    const s=state,a=s.rotation?.[s.stage],[w]=actors();if(!a?.rotation||host.valid?.(w,a)!==false)return;
    const available=(host.rotationMoves?.(w,s.moves)||s.moves).filter(m=>host.valid?.(w,m)!==false),replacement=available.length?available[hash(s.id,s.stage)%available.length]:null;
@@ -153,8 +166,12 @@ window.SF2AIFINISHERS=(()=>{
    const s=state,[w,d]=actors();if(!['approach','combo'].includes(s.phase)||s.move?.action.kind==='special'&&s.phase==='combo')return;
    s.winnerMotion??={y:w.Y/256,vy:0};const a=s.winnerMotion;
    if(!s.controlled&&!s.retryGround&&s.phase==='approach'&&s.anchor.y>24&&a.y===0&&s.stage<s.plan.buttons.length){a.vy=9.5;event('jump-chase');}
+   const nextSpecial=s.rotation.slice(s.stage).findIndex(q=>q.kind==='special'),untilSpecial=nextSpecial<0?s.plan.buttons.length-s.stage:nextSpecial;if(a.y>0&&untilSpecial>=0&&untilSpecial<=3)a.vy=Math.min(a.vy,-16);
    if(a.y>0||a.vy>0){a.vy-=.375;a.y=Math.max(0,a.y+a.vy);if(!a.y){a.vy=0;if(s.controlled&&s.posture==='airborne')s.posture=s.requestedPosture='standing';event('attacker-landed');}}
-   const v=s.victimMotion;if(v){v.vy-=.375;s.anchor.y=Math.max(0,s.anchor.y+v.vy);if(!s.anchor.y){s.victimMotion=null;event('victim-landed');}}
+   // Death-combo juggling is a paired lift, not an independent victim launch.
+   // The next source attack can connect without waiting for two arcs to meet.
+   const air=a.y>0,offset=air?(host.airOffset?.(w,d,{kind:'normal',button:s.plan.buttons[s.stage]??0,section:'air'})??16):0;
+   s.anchor.y=air?Math.max(0,a.y+offset):0;s.victimMotion=null;
   }
   function flight(){
    const s=state,[w]=actors(),winner=s.winnerMotion?.y??w.Y/256,victim=s.anchor.y||0,air=section()==='air',offset=air?(host.airOffset?.(...actors(),action())??16):0;
@@ -177,7 +194,7 @@ window.SF2AIFINISHERS=(()=>{
    if(result.done||s.moveAge>=move.duration){
     if(c.tick<(s.hitstopUntil||0)){move.finishPending=true;return;}
     if(move.contactChain&&move.action.kind==='special')s.winnerMotion={y:w.Y/256,vy:Math.min(0,w.VY/256||0)};host.finishMove?.(w,move);if(move.action.kind==='special'){s.anchor.x=d.X/256;s.anchor.y=d.Y/256;s.victimMotion=d.Y>0?{vx:0,vy:Math.min(0,d.VY/256||0)}:null;}if(!s.stageContacts&&move.action.kind==='normal'&&(s.whiffRetries||0)<3){s.whiffRetries=(s.whiffRetries||0)+1;if(!s.controlled&&move.action.section==='air')s.retryGround=true;s.phase='approach';s.phaseStart=c.tick;s.move=null;event('whiff-retry',{attempt:s.whiffRetries});return;}if(!s.stageContacts||s.stage===s.plan.buttons.length&&!s.finalStrike){const reason=s.stage===s.plan.buttons.length?'missing-special-contact':'missing-normal-contact';event(reason);host.aborted?.(reason);clear(reason,true);return;}
-    s.whiffRetries=0;s.retryGround=false;if(s.stage<s.plan.buttons.length){s.stage++;s.phase='approach';s.phaseStart=c.tick;}else{s.phase='settle';s.phaseStart=c.tick;host.pose(w,'win');event('settle');}
+    s.whiffRetries=0;s.retryGround=false;if(s.stage<s.plan.buttons.length){s.stage++;const extra=s.inputQueue?.shift();if(extra){s.rotation.splice(s.stage,0,extra.action);s.plan.buttons.splice(s.stage,0,extra.action.button??0);s.plan.hits++;event('player-move-inserted',{stage:s.stage,action:extra.action.kind,index:extra.action.index??null,button:extra.action.button??null});}s.phase='approach';s.phaseStart=c.tick;}else{s.phase='settle';s.phaseStart=c.tick;host.pose(w,'win');event('settle');}
    }
   }
   function sampleTrail(){
@@ -215,6 +232,7 @@ window.SF2AIFINISHERS=(()=>{
     if(state?.phase==='prompt'&&c.tick-s.phaseStart>=config.cpu)selectCPU();
     if(state?.phase==='prompt'&&c.tick-s.phaseStart>=config.prompt){event('timeout');clear('timeout',true);return false;}
    }
+   if(['approach','combo'].includes(s.phase)){input(w.i,c.keys?.[w.i]??w.KEYS??0);host.input?.(w,s.phase);}
    steer(c.keys?.[w.i]??w.KEYS??0);if(s.contacts)host.refreshDamageArt?.(d,{tick:c.tick,sequence:s.contacts,finalStrike:!!s.finalStrike});
    // Contact holds use the physical scene clock, never the accelerated move budget.
    if(c.tick<(s.hitstopUntil||0)){
@@ -228,14 +246,16 @@ window.SF2AIFINISHERS=(()=>{
    // of the next contact remains gated by the 10/3-tick cadence. The selected
    // special advances once per tick, including its native projectiles/grabs.
    if(state&&['approach','combo'].includes(state.phase)&&!(s.phase==='combo'&&s.move?.action.kind==='special')){
-    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=s.plan.exceptional&&progress>=.75?comboPace(progress)+(8-comboPace(progress))*clamp((progress-.75)/.25,0,1):comboPace(progress);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+speed;
-    let steps=Math.min(8,Math.floor(s.normalBudget));s.normalBudget-=steps;
+    const progress=s.stage/Math.max(1,s.plan.buttons.length-1),speed=comboPace(progress,s.contacts);s.normalSpeed=speed;s.normalBudget=(s.normalBudget||0)+Math.max(2,speed);
+    let steps=Math.floor(s.normalBudget);s.normalBudget-=steps;
     while(state&&steps-->0&&['approach','combo'].includes(state.phase)){
      if(s.phase==='approach'){
+      if((s.stage===s.plan.buttons.length||s.rotation[s.stage]?.kind==='special')&&s.inputQueue?.length){const extra=s.inputQueue.shift();s.rotation.splice(s.stage,0,extra.action);s.plan.buttons.splice(s.stage,0,extra.action.button??0);s.plan.hits++;event('player-move-inserted',{stage:s.stage,action:extra.action.kind,index:extra.action.index??null,button:extra.action.button??null});}
       applyPosture();refreshRotation();const next=action(),f=flight(),dir=w.X/256<s.anchor.x?1:-1,target=s.anchor.x-dir*(host.gap?.(w,d,next)??44),x=w.X/256,delta=target-x,travel=4+6*progress*progress;
       host.position(w,{x:x+clamp(delta,-travel,travel),y:f.winner,face:dir>0?1:0});host.pose(w,f.winner>0?'jump':s.controlled&&s.posture==='crouching'?'crouch':Math.abs(delta)>travel?'walk':'idle');
+      if(next.kind==='normal'&&next.section==='air'){s.anchor.y=Math.max(0,f.winner+(host.airOffset?.(w,d,next)??16));f.victim=s.anchor.y;}
       host.position(d,{...s.anchor,y:f.victim});
-      const flightReady=next.kind==='special'||s.retryGround?f.winner===0&&f.victim===0:f.aligned;
+      const flightReady=next.kind==='special'||s.retryGround?f.winner===0&&f.victim===0:true;
       if(s.readyTick!==c.tick||s.readyStage!==s.stage){s.readyTick=c.tick;s.readyStage=s.stage;s.moveReady=host.readyForMove?.(w,d,next)!==false;}
       if(Math.abs(delta)<=travel&&c.tick-s.lastContact>=contactInterval()&&flightReady&&s.moveReady){s.anchor.face=dir>0?0:1;startMove();}
      }else advanceMove();
@@ -261,7 +281,7 @@ window.SF2AIFINISHERS=(()=>{
    else for(const p of s.pieces)paintPart(ctx,p.part,p.x-camera,ground-p.y,p.face,1,p.angle);
    ctx.restore();
   }
-  function info(){if(!state)return{active:false,phase:'idle'};const s=state,c=context();return{active:active(),id:s.id,phase:s.phase,section:section(),posture:s.controlled?s.posture:(section()==='air'?'airborne':'standing'),requestedPosture:s.requestedPosture,controlled:!!s.controlled,exceptional:s.plan.exceptional,travel:s.travel||0,travelDirection:s.travelDirection??null,contactInterval:contactInterval(),winner:s.winner,victim:s.victim,age:c.tick-s.started,stage:s.stage,moveAge:s.moveAge??0,hitstop:Math.max(0,(s.hitstopUntil||0)-c.tick),contacts:s.contacts,stageContacts:s.stageContacts||0,targetHits:s.plan.hits,actions:s.rotation?.map(a=>({...a}))||[],normalSpeed:s.normalSpeed??.8,normalOrder:s.plan.buttons.slice(),request:s.request?{...s.request}:null,parts:s.pieces.map(p=>({name:p.part.name,pixels:p.part.pixels,x:p.x,y:p.y,rest:p.rest})),removed:[...s.removed].map(id=>PARTS[id]),trails:s.trails.length,emitters:s.emitters.length,completed:s.completed,sourcePixels:s.parts?.pixelCount||0,events:s.events.map(e=>({...e}))};}
+  function info(){if(!state)return{active:false,phase:'idle'};const s=state,c=context();return{active:active(),id:s.id,phase:s.phase,section:section(),posture:s.controlled?s.posture:(section()==='air'?'airborne':'standing'),requestedPosture:s.requestedPosture,controlled:!!s.controlled,exceptional:s.plan.exceptional,travel:s.travel||0,travelDirection:s.travelDirection??null,contactInterval:contactInterval(),winner:s.winner,victim:s.victim,age:c.tick-s.started,stage:s.stage,moveAge:s.moveAge??0,hitstop:Math.max(0,(s.hitstopUntil||0)-c.tick),contacts:s.contacts,stageContacts:s.stageContacts||0,targetHits:s.plan.hits,actions:s.rotation?.map(a=>({...a}))||[],normalSpeed:s.normalSpeed??2,queuedInputs:s.inputQueue?.length||0,normalOrder:s.plan.buttons.slice(),request:s.request?{...s.request}:null,parts:s.pieces.map(p=>({name:p.part.name,pixels:p.part.pixels,x:p.x,y:p.y,rest:p.rest})),removed:[...s.removed].map(id=>PARTS[id]),trails:s.trails.length,emitters:s.emitters.length,completed:s.completed,sourcePixels:s.parts?.pixelCount||0,events:s.events.map(e=>({...e}))};}
   function notify(winner,victim,id,meta={}){if(!active()||!state||!['combo','special'].includes(state.phase)||winner.i!==state.winner||victim.i!==state.victim)return false;contact('actual:'+id,meta.final!==false);return true;}
   function fragmentBounds(){return state?.pieces.map(p=>{const sin=Math.sin(p.angle),cos=Math.cos(p.angle),sign=p.face?-1:1,points=p.part.hull.map(q=>[p.x+cos*q[0]*sign-sin*q[1],p.y-sin*q[0]*sign-cos*q[1]]);return{left:Math.min(...points.map(q=>q[0])),right:Math.max(...points.map(q=>q[0])),bottom:Math.min(...points.map(q=>q[1])),top:Math.max(...points.map(q=>q[1]))};})||[];}
   function blocksRound(){if(!active())return false;const[w]=actors();if(w?.HP<=0){clear('winner-ko');return false;}return true;}
