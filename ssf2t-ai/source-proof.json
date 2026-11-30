@@ -35,7 +35,7 @@
   "localFilesVerified": 23,
   "soundProgramVersion": "1.04",
   "sourceFiles": 213,
-  "sourceArchiveSHA256": "49314c2745a891f4db47de05098c33660dbe4fd89a486f5bc65212664a08cefb",
+  "sourceArchiveSHA256": "e36bf3a07179ee9edae132fd4969a862785206cc6d876e5e2c791b65dc64703d",
   "ordinaryInputArcade": {
     "winner": "Ryu",
     "roundWins": 24,
@@ -263,7 +263,7 @@
     "browserRGBPictures": 630,
     "reusableQA": "qa/test-ken.cjs; SSF_FIXTURE=./ken-arcade-fixture.json"
   },
-  "packageVersion": "4a19b021c2ad0ca96934508b1dea83b46a396c5bbcbf9b4285258f59ac2bd1cd",
+  "packageVersion": "2c0e2c4a29eee980ae6e900bfa16c1adc81488e0c40226cd532749371fe9a306",
   "wasmCacheVersion": "4bbbe2c3526639404c7bc0670dfaac438c5fa17c804ff315fdc293cc2abc6e67",
   "nativeAIPresentation": {
     "readOnly": true,
@@ -3085,5 +3085,18 @@
     "nativeBinaryChanged": false,
     "graphicsFilterSHA256": "167fc771da54d4f27e6b49fb0e8413ee748bb016f7fd818ca28d06b117918332",
     "scope": "Optional shared presentation-frame blending; prior native rebuild receipts remain historical."
+  },
+  "performanceOptimization167": {
+    "graphicsFilterSHA256": "1f3024b1894a1c067a4c9b4b037bbb20a32a60d96c5db8742e8cd6852ee6ab57",
+    "scope": "AI Smooth2x uses separate verified WebGL2 MMPX contexts for world and HUD; exact CPU filter remains the fallback. No ROM, native wasm, combat simulation, or timing change. RX580/ANGLE measurements and limitations are documented in AI-FINISHERS.md."
+  },
+  "startupReveal167": {
+    "gameSHA256": "fb9d0b61d1eea7d8316447c1ddde283297b63d7079436f704c6d209c06decdbf",
+    "scope": "AI VS-to-fight composition is held until fighter art is ready and the native fade has admitted stage and fighter visibility."
+  },
+  "deathMoveCamera167": {
+    "gameSHA256": "fb9d0b61d1eea7d8316447c1ddde283297b63d7079436f704c6d209c06decdbf",
+    "finisherSHA256": "4d4083e9f8efab05c0119200dcbc1e1f27da620586e6cfb4016957a02ac5fbc3",
+    "scope": "AI winner framing is activated by the final death-move impact only, delayed32 simulation updates for victim death/blood visibility; ordinary KOs do not request this view."
   }
 }

@@ -268,12 +268,12 @@ window.SF2AIFINISHERS.bindSF2=()=>{
   backdrop(ctx,args){ctx.save();ctx.translate(-aiHorizontalInset,0);window.SF2AIFinisherTunnel?.draw(ctx,{...args,top:aiWorldTop,width:aiViewWidth(),height:aiWorldSurface.height});ctx.restore();},
   hitstop(){G.hfz=0;},
   impact:e=>{G.AIFinisherContact={tick:G.tick,button:e.button,special:e.special,sequence:e.sequence};},
-  finalImpact:e=>{playDeathVoice(e.victim);aiFinalHitEcho(e.winner);},
+  finalImpact:e=>{playDeathVoice(e.victim);aiFinalHitEcho(e.winner);AI_SKO_VIEW={slot:e.winner.i,start:G.tick+32,deathMove:true};},
   fire:e=>{fire={tick:G.tick,x:e.point.x,y:e.point.y};AI_RETCH[e.victim.i]=AI_TEETH[e.victim.i]=AI_FLOOR_COUGHS[e.victim.i]=null;},
   echo:(w,request)=>{if(lastMove?.nativeSlot===-1)pendingEcho={owner:w,request};else aiSpecialKOEcho(w,{special:true,projectile:!!w.FBON});},
   start(w){if(AC&&!muted)try{aiFinalHitBuffer(w);}catch{}const v=SF2CECAMERA.state;cinema={started:G.tick,fromCam:G.cam,fromWidth:aiViewWidth(),cam:G.cam,width:aiViewWidth(),panY:0,inset:G.AICamera?.inset||0,vertical:{...v,video:{...v.video}},frame:null};AI_SKO_VIEW=null;},
   camera(w,active,meta={}){
-   AI_SKO_VIEW=null;if(!active){cinema=null;return;}if(!cinema||!['approach','combo','special','settle'].includes(meta.phase))return;
+   if(!AI_SKO_VIEW?.deathMove)AI_SKO_VIEW=null;if(!active){cinema=null;return;}if(!cinema||!['approach','combo','special','settle'].includes(meta.phase))return;
    centreCinema(false);
   },
   // SF2ENDCE[8].mus = 0x8c: original CE boss-ending march, not stage BGM.

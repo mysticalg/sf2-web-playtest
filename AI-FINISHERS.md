@@ -133,3 +133,14 @@ Following the user's clarification, one random tint is selected on the first aft
 ## 0.1.166 optional motion blur
 
 Menu / sound / display now offers Off (default), Light, Medium and Strong motion blur across all editions, including both Super variants. One saved preference blends the previous clean presentation frame into the current one; AI HUD is composited afterward. Two reusable buffers avoid pixel readbacks and feedback accumulation. Changes of graphics size/mode or a long frame gap reset history. This is a visual option, with no change to simulation, hit timing or combo pace.
+
+
+## 0.1.167 reveal timing, death-move framing, and rendering stalls
+
+The AI VS-to-fight reveal now keeps the display black until fighter artwork is ready and the native fade has admitted both background scrolling and fighters. This prevents the stage from flashing by itself before the actors appear.
+
+An ordinary KO no longer triggers the AI winner punch-in. The close winner view is reserved for a completed death move: it begins32 simulation updates after the final impact so the victim's fall and blood effects can remain visible first. The camera is presentation-only; it does not change the fight clock or combat state. Six controlled Ryu, Ken, and Sagat chains (both slots) retained every planned contact and reached result; a separate ordinary special-KO control retained blood with no winner focus.
+
+Smooth2x had a recurring synchronization stall when the HUD was read back from Canvas after submitting the battlefield to WebGL. HUD smoothing now uses a separate verified GPU MMPX context, with the existing exact CPU filter as fallback if a supported GPU context is unavailable. On the RX580/ANGLE Chrome test machine, an identical1800-update Honda-stage replay reduced median render cost from20.7ms to9.8ms and95th percentile from29.6ms to23.0ms; simulation state, hit points, actor poses, and blood counts matched each update. Frames over50ms fell from36 to17, but an isolated230.7ms frame remained. The renderer does not claim to eliminate every intermittent long frame.
+
+Static checks covered all12 original stages at close/wide views in Original/Smooth2x and all seven AI weather types at wide view in both modes. The late-round weather sweep measured median5.7ms in Original and6.4ms in Smooth2x; thunderstorm and snow were heavier. These controlled Chrome measurements are not a frame-rate guarantee for every device. Motion-blur pixel, persistence, menu and both Super Turbo edition checks still pass.

@@ -79,3 +79,8 @@ The main engine exposes one sound switch, without separate music/SFX gain prefer
 ### Optional motion blur (0.1.166)
 
 The shared menu offers Off, Light, Medium and Strong temporal frame blending. Off is the default. Both Super variants use the same saved preference; simulation and native payloads are unchanged. Two clean presentation buffers are reused, without pixel readbacks or feedback accumulation.
+
+
+### Renderer update (0.1.167)
+
+The shared web graphics filter retains its verified MMPX output and exact CPU fallback. AI Smooth2x now filters HUD and battlefield through separate WebGL2 contexts to avoid a GPU-to-CPU readback between those layers. If WebGL2 or a supported hardware renderer is unavailable, the existing CPU path is used; that preserves output but cannot provide the same speed improvement. This is a browser presentation change; native Super Turbo simulation and ROM data are unchanged.

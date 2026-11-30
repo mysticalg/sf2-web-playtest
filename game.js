@@ -44,7 +44,7 @@ const AI_DEATH_FX=[];
 const AI_KO_TRAIL={life:40,opacity:.76,max:18,duration:200};
 let AI_SKO_VIEW=null;
 function aiSKOView(){
-  if(!aiEnabled()||G.scene!=='fight'||!AI_SKO_VIEW||!hpAlive(P[AI_SKO_VIEW.slot]))return null;
+  if(!aiEnabled()||G.scene!=='fight'||!AI_SKO_VIEW?.deathMove||!hpAlive(P[AI_SKO_VIEW.slot]))return null;
   const age=G.tick-AI_SKO_VIEW.start,smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const weight=smooth(age/18)*(1-smooth((age-160)/60));
   return weight>0?{slot:AI_SKO_VIEW.slot,weight}:null;
@@ -301,7 +301,7 @@ function aiDeathBegin(p,effect){
     return {x:mouth.x,y:mouth.y,vx:dir*(.6+r*3.2)+(q-.5)*1.8,vy:1.2+q*3.8,size:1+(h%3),life:30+(h%25),tick:G.tick,color:['#b20b22','#d3132b','#ed263c'][i%3]};
   });
   aiBloodAdd(particles,p.i);aiClothesStain(p,special?3:2);
-  if(special){aiSpecialKOEcho(p.opp,effect);AI_SKO_VIEW={slot:p.opp.i,start:G.tick};}
+  if(special)aiSpecialKOEcho(p.opp,effect);
   AI_DEATH_FX.push({slot:p.i,trailSlot:p.opp.i,special,start:G.tick,lastTick:-1,lastSample:-99,airborne:false,emitting:special,mouth,trails:[],particles});
 }
 function aiDeathStep(){
@@ -2753,7 +2753,7 @@ function aiWorldEnd(destination,zoom){
   }
   cx.translate(0,GROUND*(1-zoom)+(AI_FINISHERS?.cameraLock()?.panY||0));cx.scale(zoom,zoom);const projection=cx.getTransform();if(!window.SF2Graphics)cx.drawImage(aiWorldSurface,0,aiWorldTop);cx.restore();if(window.SF2Graphics)cx=SF2Graphics.beginWorld(aiWorldSurface,aiWorldTop,projection,{width:aiWorldWidth,height:aiWorldHeight});
 }
-function renderGame(){if(G.scene==='bonus')return bonusrender();if(G.scene!=='fight'){scenerender();AI_FINISHERS?.drawResult(cx);return;}if(VER.cur==='CE'&&G.stage===4)window.SF2CESTAGEBOAT?.advance(ceStageClock());if(aiEnabled()&&AI_FINISHERS?.cameraLock()){AI_FINISHERS.refreshCamera();camera();}const c=aiEnabled()?Math.floor(G.cam):G.cam,ground=GROUND+(VER.cur==='CE'&&window.SF2CECAMERA?SF2CECAMERA.state.main:0),view=VER.cur==='CE'&&window.SF2CECAMERA?.poses||P;cx.fillStyle='#000';cx.fillRect(0,0,W,H);const aiZoom=W/aiViewWidth(),aiDestination=aiEnabled()?aiWorldBegin(aiViewWidth()):null;try{stagedraw(false);if(aiEnabled()){cx.save();cx.translate(-aiHorizontalInset,0);const f=aiAtmosphereFrame(ground);SF2AIATMOSPHERE.clouds(cx,f,'far');SF2AIATMOSPHERE.clouds(cx,f,'near');SF2AIATMOSPHERE.mist(cx,f,'back');cx.restore();}
+function renderGame(){if(aiEnabled()&&G.scene==='fight'){const fade=G.fade?.route==='vs>fight'?SF2CEFADE.view(G.fade):null,ready=P.every(p=>{const art=fighterArtBase(p),im=art?.image;return im&&(im.naturalWidth||im.width)>0&&(!(im instanceof HTMLImageElement)||im.complete);});if(!ready||fade&&(!fade.scrollEnabled||!fade.objectsVisible||fade.level===0||fade.object0Level===0)){cx.fillStyle='#000';cx.fillRect(0,0,W,H);window.SF2Graphics?.resetBlur();return;}}if(G.scene==='bonus')return bonusrender();if(G.scene!=='fight'){scenerender();AI_FINISHERS?.drawResult(cx);return;}if(VER.cur==='CE'&&G.stage===4)window.SF2CESTAGEBOAT?.advance(ceStageClock());if(aiEnabled()&&AI_FINISHERS?.cameraLock()){AI_FINISHERS.refreshCamera();camera();}const c=aiEnabled()?Math.floor(G.cam):G.cam,ground=GROUND+(VER.cur==='CE'&&window.SF2CECAMERA?SF2CECAMERA.state.main:0),view=VER.cur==='CE'&&window.SF2CECAMERA?.poses||P;cx.fillStyle='#000';cx.fillRect(0,0,W,H);const aiZoom=W/aiViewWidth(),aiDestination=aiEnabled()?aiWorldBegin(aiViewWidth()):null;try{stagedraw(false);if(aiEnabled()){cx.save();cx.translate(-aiHorizontalInset,0);const f=aiAtmosphereFrame(ground);SF2AIATMOSPHERE.clouds(cx,f,'far');SF2AIATMOSPHERE.clouds(cx,f,'near');SF2AIATMOSPHERE.mist(cx,f,'back');cx.restore();}
   if(AI_FINISHERS?.shade()){cx.save();cx.fillStyle='rgba(0,0,0,'+AI_FINISHERS.shade()+')';cx.fillRect(-aiHorizontalInset,aiWorldTop,aiWorldWidth,aiWorldHeight);cx.restore();}
   aiBloodDraw(c,ground,true);
   if(aiEnabled()){for(const p of view){const art=fighterArt(p);SF2AISHADOW.draw(cx,art.image,art.rect,p,(p.X>>8)-c,ground,G.round,p.fid===11&&p.CECLAW?.equipped!==false?{bounds:fighterBounds(p),paint:g=>SF2CEVEGACLAW.draw(g,p,0,0,art.alternate)}:null);}}else if(VER.cur==='CE'&&window.SF2CESHADOW)for(const p of view){const f=isEvilKen(p)?SF2AIEvilKen.shadow(p,G.stage):SF2CESHADOW.frame(p,G.stage);if(f)fimgKind('object',f.image,(p.X>>8)-c+f.x,ground+f.y);}

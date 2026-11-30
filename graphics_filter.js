@@ -128,8 +128,12 @@
   // AI world is magnified before camera projection, then composited directly
   // into the display buffer. HUD remains an independent logical pixel layer.
   let worldFrame=null,overlay=null,overlayContext=null,nativeWorldPending=false;
-  const magnifyCaches=new Map();
+  const magnifyCaches=new Map();let hudGPU=null;
+  const hudRenderer=()=>hudGPU||(hudGPU=window.SF2GPUMMPX?.create());
   function magnify(canvas,factor,key,rect=null){
+    // HUD readback after a GPU world draw can serialize the whole frame.
+    // A separate verified MMPX target keeps HUD pixels on the GPU too.
+    if(key==='hud'&&factor===2){const gpu=hudRenderer()?.render(canvas,rect,scale2x);if(gpu)return gpu;}
     if(key==='world'&&factor===2){const gpu=window.SF2GPUMMPX?.render(canvas,rect,scale2x);if(gpu)return gpu;}
     if(factor===1)return canvas;
     let c=magnifyCaches.get(key);if(!c){c={canvas:document.createElement('canvas')};magnifyCaches.set(key,c);}
@@ -213,12 +217,12 @@
     for(const type of ['keydown','keyup'])select.addEventListener(type,e=>e.stopPropagation());
     select.addEventListener('change',()=>{setMode(select.value);display.focus({preventScroll:true});});sizeDisplay();return native;
   }
-  function stats(){const sorted=durations.slice().sort((a,b)=>a-b);return {mode,scale:scale(),gpuWorld:window.SF2GPUMMPX?.stats()||null,magnification:Object.fromEntries([...magnifyCaches].map(([k,c])=>[k,{updates:c.updates||0,hits:c.hits||0,bufferAllocations:c.allocations||0,surfaceAllocations:c.surfaceAllocations||0,capacity:c.capacity||0}])),frames,filtered,cached,lastMs,samples:sorted.length,avgMs:durations.reduce((a,b)=>a+b,0)/(durations.length||1),p95Ms:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,maxMs:sorted[sorted.length-1]||0};}
+  function stats(){const sorted=durations.slice().sort((a,b)=>a-b);return {mode,scale:scale(),gpuWorld:window.SF2GPUMMPX?.stats()||null,gpuHUD:hudGPU?.stats()||null,magnification:Object.fromEntries([...magnifyCaches].map(([k,c])=>[k,{updates:c.updates||0,hits:c.hits||0,bufferAllocations:c.allocations||0,surfaceAllocations:c.surfaceAllocations||0,capacity:c.capacity||0}])),frames,filtered,cached,lastMs,samples:sorted.length,avgMs:durations.reduce((a,b)=>a+b,0)/(durations.length||1),p95Ms:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,maxMs:sorted[sorted.length-1]||0};}
   addEventListener('keydown',e=>{
     if(!display||e.code!=='KeyG'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof Element&&e.target.closest('select,input,textarea,[contenteditable=true]'))return;
     e.preventDefault();e.stopImmediatePropagation();setMode(modes[(modes.indexOf(mode)+1)%modes.length]);display.focus({preventScroll:true});
   });
   window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;nativeWorldPending=false;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.width,sourceHeight:worldFrame.height}:null;},attach,present,setMode,setMotionBlur,resetBlur,get motionBlur(){return motionBlur;},scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return logicalCanvas();},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
   addEventListener('storage',e=>{if(e.key===blurKey)setMotionBlur(e.newValue||'off');});
-  if(new URLSearchParams(location.search).get('edition')==='ai'&&mode!=='original'){const warm=()=>window.SF2GPUMMPX?.warmup(scale2x);if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
+  if(new URLSearchParams(location.search).get('edition')==='ai'&&mode!=='original'){const warm=()=>{window.SF2GPUMMPX?.warmup(scale2x);hudRenderer()?.warmup(scale2x);};if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
 })();
