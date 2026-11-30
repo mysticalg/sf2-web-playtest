@@ -21,6 +21,8 @@
  function pad(base,top,key,paint){let rows=pads.get(base);if(!rows){rows=new Map();pads.set(base,rows);}if(rows.has(key))return rows.get(key);if(!top.complete||!(base.width||base.naturalWidth))return base;const c=document.createElement('canvas');c.width=base.naturalWidth||base.width;c.height=256;const x=c.getContext('2d');x.drawImage(top,0,0);x.drawImage(base,0,32);if(paint)paint(x);snapshots.add(c);rows.set(key,c);return c;}
  function image(stage,index,base,tick){return pad(base,stages[stage].layers[index].im,stage+':'+index,ctx=>window.SF2CESTAGEANIMATIONS?.top(stage,index,ctx,tick));}
  function padRyu(index,base){return pad(base,ryu[index-3].im,'ryu:'+index);}
- function latch(players){poses=players.map(p=>({...p,CECLAW:p.CECLAW?{...p.CECLAW}:undefined}));}
+ // Reuse the current video latch; remove vanished actor fields and keep claw state independent.
+ function copyPose(target,source){for(const key in target)if(!Object.prototype.hasOwnProperty.call(source,key))delete target[key];return Object.assign(target,source);}
+ function latch(players){if(!poses)poses=[];poses.length=players.length;for(let i=0;i<players.length;i++){const p=players[i],pose=poses[i]||(poses[i]={}),claw=pose.CECLAW;copyPose(pose,p);pose.CECLAW=p.CECLAW?copyPose(claw||{},p.CECLAW):undefined;}}
  reset();window.SF2CECAMERA={ready,reset,controller,parallax,step,offset,image,padRyu,isSnapshot:image=>snapshots.has(image),latch,get poses(){return poses;},get state(){return state;},data:D};
 })();

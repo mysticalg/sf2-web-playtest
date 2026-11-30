@@ -149,3 +149,8 @@ Static checks covered all12 original stages at close/wide views in Original/Smoo
 ## 0.1.168 immutable scenery lighting cache
 
 AI lighting now recognizes the native camera padding canvases as immutable snapshots. Their filtered image can be reused between ticks, while mutable palettes and other changing canvases retain revision invalidation. No stage pixels or gameplay timing are changed. Across 48 stage/lighting/width fixtures, 144 rendered frames match the prior build exactly; repeated-render canvas allocations fall from195 to60. A controlled1800-update Honda night fight on Chrome/RX580 retains identical gameplay rows and reduces median render cost from9.0ms to7.4ms and p95 from14.1ms to12.0ms. Frames over50ms fall from5 to2; a78ms outlier remains, so intermittent pauses are still under investigation. These timings are machine-specific observations.
+
+
+## 0.1.169 reusable fighter video snapshots
+
+The camera video latch reuses its two fighter snapshot objects instead of spreading each complete actor into a fresh object every update. Fields removed from an actor are removed from its snapshot; claw state remains an independent copy. A10000-update field/deletion/claw check and144 direct168-versus-candidate rendered frames pass. In the sampled1800-update Honda fight, camera-attributed allocation falls from46.4MB to2.4MB with identical gameplay rows; median render cost falls from8.2ms to7.0ms and p95 from12.8ms to11.1ms. Allocation/timeline profiling adds overhead and includes loading; those figures are scoped measurements, not a claim that all random pauses are resolved. Later battle memory-cleanup stalls remain under investigation.
