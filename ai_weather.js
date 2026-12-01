@@ -5,15 +5,15 @@ window.SF2AIWEATHER=(()=>{
  const names=['CLEAR','RAIN','THUNDERSTORM','SNOW','MIST','CLOUDY','WIND'];
  const cold=new Set([3]);
  const lightCache=new Map();
- const images={};
+ const images={},spriteCells={};
  const ready=typeof Image==='undefined'?Promise.resolve(true):Promise.all(['particles-lights','ryu-skies'].map(name=>new Promise(resolve=>{
-  const im=new Image();images[name]=im;im.onload=()=>{lightCache.clear();resolve(true);};im.onerror=()=>{console.error('AI weather artwork failed to load',im.src);resolve(false);};im.src='ai-effects/'+name+'.png?v='+(window.SF2BUILD?.commit||'124');
+  const im=new Image();images[name]=im;im.onload=()=>{if(name==='particles-lights')for(const [id,r]of Object.entries(rects)){const scale=im.naturalWidth/1280,left=Math.max(0,Math.floor(r[0]*scale)-2),top=Math.max(0,Math.floor(r[1]*scale)-2),right=Math.min(im.naturalWidth,Math.ceil((r[0]+r[2])*scale)+2),bottom=Math.min(im.naturalHeight,Math.ceil((r[1]+r[3])*scale)+2);const c=document.createElement('canvas');c.width=right-left;c.height=bottom-top;c.getContext('2d').drawImage(im,-left,-top);spriteCells[id]={image:c,rect:[r[0]*scale-left,r[1]*scale-top,r[2]*scale,r[3]*scale]};}lightCache.clear();resolve(true);};im.onerror=()=>{console.error('AI weather artwork failed to load',im.src);resolve(false);};im.src='ai-effects/'+name+'.png?v='+(window.SF2BUILD?.commit||'124');
  }))).then(values=>values.every(Boolean));
  const rects={0:[125,110,220,290],1:[125,110,220,290],2:[925,860,160,275],4:[535,195,180,165],5:[950,230,100,100],6:[125,895,245,225],7:[500,865,255,255],8:[65,505,385,275],9:[465,450,320,345],10:[930,555,165,160],11:[930,555,165,160],13:[465,450,320,345],14:[65,505,385,275]};
  function sprite(ctx,cell,x,y,w,h,alpha=1){
   const im=images['particles-lights'];if(!im?.complete||!im.naturalWidth)return;
   // Verified source rectangles, normalized to 1280: avoid neighboring wisps in generated gutters.
-  const r=rects[cell];if(!r)return;ctx.save();ctx.globalAlpha*=alpha;if(cell===1)ctx.filter='brightness(0.55) saturate(0.5)';ctx.drawImage(im,r[0]*im.naturalWidth/1280,r[1]*im.naturalHeight/1280,r[2]*im.naturalWidth/1280,r[3]*im.naturalHeight/1280,x,y,w,h);ctx.restore();
+  const r=rects[cell];if(!r)return;ctx.save();ctx.globalAlpha*=alpha;if(cell===1)ctx.filter='brightness(0.55) saturate(0.5)';const cellSource=spriteCells[cell];if(cellSource)ctx.drawImage(cellSource.image,...cellSource.rect,x,y,w,h);else ctx.drawImage(im,r[0]*im.naturalWidth/1280,r[1]*im.naturalHeight/1280,r[2]*im.naturalWidth/1280,r[3]*im.naturalHeight/1280,x,y,w,h);ctx.restore();
  }
  let last=null,active=null;
  const buffers=new WeakMap();
