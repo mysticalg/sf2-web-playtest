@@ -6,14 +6,43 @@ window.SF2AISCENE=(()=>{
  const ready=Promise.all([...[[image,'room-extensions'],[roof,'ryu-roof'],[crest,'ryu-crest'],[indiaWall,'india-wall'],[indiaTop,'india-native-top'],[chinaFront,'china-foreground'],[chinaFar,'china-far']].map(([im,name])=>new Promise(resolve=>{im.onload=()=>resolve(true);im.onerror=()=>{console.error('AI scenery artwork failed to load',im.src);resolve(false);};im.src='ai-effects/'+name+'.png?v='+(window.SF2BUILD?.commit||'130');})),...materials.flatMap(d=>['floor','ceiling','wall','top'].filter(k=>d[k]).map(k=>new Promise(resolve=>{const im=d.images[k]=new Image();im.onload=()=>resolve(true);im.onerror=()=>{console.error('AI native material failed to load',d.stage,k);resolve(false);};im.src=d[k];}))) ]).then(a=>a.every(Boolean));
  const indiaFloors=new Map();
  const shadedImages=new WeakMap(),shadedRecent=[];
+ let lightingSources=null,lightingPreparations=0,lightingPreparationMs=0;
+ // Animated frames must not evict a round's short-lived lightning variants.
+ // Bound their lifetime, entry count and estimated RGBA storage independently.
+ let preparedShades=new WeakMap(),preparedEntries=[],preparedBytes=0;
+ const preparationByteLimit=64*1024*1024,preparationEntryLimit=32;
+ function clearLightingPreparation(){lightingSources=null;preparedShades=new WeakMap();preparedEntries=[];preparedBytes=0;}
+ function beginLightingPreparation(){clearLightingPreparation();lightingSources=new Map();}
+ function retainPreparedShade(source,filter,image,revision){
+  const bytes=image.width*image.height*4;if(bytes>preparationByteLimit)return;
+  let cache=preparedShades.get(source);if(!cache){cache=new Map();preparedShades.set(source,cache);}if(cache.has(filter))return;
+  while(preparedEntries.length&&(preparedBytes+bytes>preparationByteLimit||preparedEntries.length>=preparationEntryLimit)){const old=preparedEntries.shift();old.cache.delete(old.filter);preparedBytes-=old.bytes;}
+  cache.set(filter,{image,revision});preparedEntries.push({cache,filter,bytes});preparedBytes+=bytes;
+ }
+ function finishLightingPreparation(){
+  const sources=lightingSources;lightingSources=null;if(!sources?.size)return false;
+  const start=performance.now(),sink=document.createElement('canvas');sink.width=sink.height=64;const ctx=sink.getContext('2d',{willReadFrequently:true});
+  // Prepare the exact storm filters before play. Reading this private sink
+  // finishes their raster work without flashing a future image on the display.
+  for(const amount of [1.22,1.12,1])for(const [image,filters]of sources)for(const [base,revision]of filters){
+   const extra='brightness('+amount+')',filter=amount===1?base:base.endsWith('brightness(0.65)')?base.slice(0,-16)+extra+' brightness(0.65)':(base==='none'?'':base+' ')+extra;
+   const shade=nativeShade(image,filter,revision);if(!shade)continue;ctx.clearRect(0,0,64,64);ctx.drawImage(shade,0,0,64,64);ctx.getImageData(0,0,64,64);if(amount!==1)retainPreparedShade(image,filter,shade,revision);
+  }
+  lightingPreparations++;lightingPreparationMs=performance.now()-start;return true;
+ }
+ function noteLightingSource(im,filter,revision=null){
+  if(lightingSources){let filters=lightingSources.get(im);if(!filters){filters=new Map();lightingSources.set(im,filters);}filters.set(filter,revision);}
+ }
  function nativeShade(im,filter,revision=null){
+  noteLightingSource(im,filter,revision);
+  const prepared=preparedShades.get(im)?.get(filter);if(prepared?.revision===revision)return prepared.image;
   let cache=shadedImages.get(im);if(!cache){cache=new Map();shadedImages.set(im,cache);}
   const cached=cache.get(filter),index=shadedRecent.findIndex(e=>e.cache===cache&&e.key===filter);
   if(cached?.revision===revision){if(index>=0)shadedRecent.push(...shadedRecent.splice(index,1));return cached.image;}
   const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;if(!c.width||!c.height)return null;
   const x=c.getContext('2d');x.filter=filter;x.drawImage(im,0,0);cache.set(filter,{image:c,revision});if(index>=0)shadedRecent.splice(index,1);shadedRecent.push({cache,key:filter});if(shadedRecent.length>16){const old=shadedRecent.shift();old.cache.delete(old.key);}return c;
  }
- function drawShaded(ctx,im,...args){const shade=ctx.filter&&ctx.filter!=='none'?nativeShade(im,ctx.filter):null;if(!shade){ctx.drawImage(im,...args);return;}ctx.save();ctx.filter='none';ctx.drawImage(shade,...args);ctx.restore();}
+ function drawShaded(ctx,im,...args){if(ctx.filter==='none')noteLightingSource(im,'none');const shade=ctx.filter&&ctx.filter!=='none'?nativeShade(im,ctx.filter):null;if(!shade){ctx.drawImage(im,...args);return;}ctx.save();ctx.filter='none';ctx.drawImage(shade,...args);ctx.restore();}
  const indiaWalls=new Map();
  function wallFrame(filter){
   if(indiaWalls.has(filter))return indiaWalls.get(filter);
@@ -123,6 +152,7 @@ window.SF2AISCENE=(()=>{
    drawShaded(ctx,sky,source-132,0,sourceWidth,48,0,0,width,edge-top);ctx.restore();
   }
  }
+ const guileSkyRows=new WeakMap();
  function guileSky(ctx,cam,width,top,registration){
   const map=window.SF2CESTAGESCROLL,im=map?.layerImage(3,0);
   if(!im?.complete||!im.naturalWidth)return;
@@ -132,7 +162,9 @@ window.SF2AISCENE=(()=>{
   // The generic painted extension has a different sunset and makes a seam.
   const source=map.mapX(3,0,registration?.camera??cam,-32)-(registration?.inset||0);
   let sx=((source%im.naturalWidth)+im.naturalWidth)%im.naturalWidth,dx=0;
-  const sky=ctx.filter==='none'?im:nativeShade(im,ctx.filter);ctx.save();ctx.filter='none';
+  // Only the upper source row is displayed; do not filter the entire map.
+  let row=guileSkyRows.get(im);if(!row){row=document.createElement('canvas');row.width=im.naturalWidth;row.height=1;row.getContext('2d').drawImage(im,0,0,row.width,1,0,0,row.width,1);guileSkyRows.set(im,row);}
+  if(ctx.filter==='none')noteLightingSource(row,'none');const sky=ctx.filter==='none'?row:nativeShade(row,ctx.filter);ctx.save();ctx.filter='none';
   while(dx<width){const w=Math.min(im.naturalWidth-sx,width-dx);ctx.drawImage(sky,sx,0,w,1,dx,top,w,height);dx+=w;sx=0;}ctx.restore();
  }
  function draw(ctx,stage,cam,width,top,height,room,filter,registration){
@@ -165,5 +197,5 @@ window.SF2AISCENE=(()=>{
   ctx.save();ctx.beginPath();ctx.rect(558-x0,-32,400,256);ctx.clip();ctx.drawImage(roof,89.2-x0,-10.3,645.084,237.472);ctx.restore();
  }
  function ryuCrest(ctx,x){if(crest.complete&&crest.naturalWidth)ctx.drawImage(crest,x-80,-327,1024*2/9,1536*2/9);}
- return{ready,draw,ryuFloor,ryuRoof,ryuCrest,nativeShade,get loaded(){return !!materials[5]&&[image,roof,crest,indiaWall,indiaTop,chinaFront,chinaFar,...materials.flatMap(d=>Object.values(d.images))].every(im=>im.complete&&im.naturalWidth>0);}};
+ return{ready,draw,ryuFloor,ryuRoof,ryuCrest,nativeShade,noteLightingSource,clearLightingPreparation,beginLightingPreparation,finishLightingPreparation,get lightingPreparation(){return{count:lightingPreparations,lastMs:lightingPreparationMs,retained:preparedEntries.length,retainedBytes:preparedBytes,byteLimit:preparationByteLimit};},get loaded(){return !!materials[5]&&[image,roof,crest,indiaWall,indiaTop,chinaFront,chinaFar,...materials.flatMap(d=>Object.values(d.images))].every(im=>im.complete&&im.naturalWidth>0);}};
 })();
