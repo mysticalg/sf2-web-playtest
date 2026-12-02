@@ -41,18 +41,18 @@
    }
    for(let i=0;i<24;i++)write(start+i,1,frame[i]);write(p+0x1a,4,start);write(p+0x34,4,table);write(p+0x18b,1,attack?1:0);call('damage',slot,Math.round(clamp(damage,0,999)));guest[slot]={head,body,legs,push,attack,damage};return true;
   }
-  function render({top=0,height=224,side=0,layer='scene',offset=0}={}){const mode={scene:0,stage:1,p1:2,p2:3,hud:4,body1:5,body2:6,scroll1:7,scroll2:8,scroll3:9}[layer];if(mode===undefined)throw RangeError('Unknown native render layer');const ptr=call('render',top,height,side,mode,Math.round(offset));if(!ptr)return null;const width=384+side*2;const sets=(mode===5||mode===6)&&typeof mod._ssf_ai_body_sets==='function'?call('body_sets',mode-5)>>>0:null;return{width,height,top,side,paletteSets:sets===null?null:Array.from({length:32},(_,n)=>n).filter(n=>(sets>>>n)&1),data:new Uint8ClampedArray(mod.HEAPU8.slice(ptr,ptr+width*height*4))};}
-  function capture(slot,{top=-192,height=416,side=192,body=false}={}){
+  function render({top=0,height=224,side=0,layer='scene',offset=0}={}){const mode={scene:0,stage:1,p1:2,p2:3,hud:4,body1:5,body2:6,scroll1:7,scroll2:8,scroll3:9}[layer];if(mode===undefined)throw RangeError('Unknown native render layer');const ptr=call('render',top,height,side,mode,Math.round(offset));if(!ptr)return null;const width=384+side*2;const sets=(mode===5||mode===6)&&typeof mod._ssf_ai_body_sets==='function'?call('body_sets',mode-5)>>>0:null;return{width,height,top,side,paletteSets:sets===null?null:Array.from({length:32},(_,n)=>n).filter(n=>(sets>>>n)&1),data:new Uint8ClampedArray(mod.HEAPU8.buffer,ptr,width*height*4).slice()};}
+  function capture(slot,{top=-192,height=416,side=192,body=false,boundsOnly=false}={}){
    const p=actor(slot),cameraX=signed(read(0xff8ed4,2))+worldOriginX,cameraY=signed(read(0xff8ed8,2)),offset=Math.round(p.x-cameraX-192);top=Math.max(-512,Math.min(top,Math.floor(199+cameraY-p.y)-224));const layer=render({top,height,side,offset,layer:body?(slot?'body2':'body1'):(slot?'p2':'p1')});if(!layer)return null;let left=layer.width,right=-1,upper=height,lower=-1;
    // Palette sets identify the native actor and its objects. Limit the crop to
    // its physical neighbourhood so distant fireballs never become afterimages.
    const screenOriginX=p.x-cameraX+side-offset,originY=239-(p.y+GROUND-cameraY)-top;
    const loX=Math.max(0,Math.floor(screenOriginX-192)),hiX=Math.min(layer.width,Math.ceil(screenOriginX+192));
    for(let y=0;y<height;y++)for(let x=loX;x<hiX;x++)if(layer.data[(y*layer.width+x)*4+3]){left=Math.min(left,x);right=Math.max(right,x);upper=Math.min(upper,y);lower=Math.max(lower,y);}
-   if(right<left)return null;const image=document.createElement('canvas');image.width=right-left+1;image.height=lower-upper+1;const crop=new Uint8ClampedArray(image.width*image.height*4);
+   if(right<left)return null;if(boundsOnly){const width=right-left+1,height=lower-upper+1,dx=left-screenOriginX;return{image:null,rect:[0,0,width,height,p.face?-dx-width:dx,upper-originY],nativeFrame:p.frame,paletteSets:layer.paletteSets,bodyOnly:body};}const image=document.createElement('canvas');image.width=right-left+1;image.height=lower-upper+1;const crop=new Uint8ClampedArray(image.width*image.height*4);
    for(let y=0;y<image.height;y++)crop.set(layer.data.subarray(((upper+y)*layer.width+left)*4,((upper+y)*layer.width+right+1)*4),y*image.width*4);
-   const g=image.getContext('2d');g.putImageData(new ImageData(crop,image.width,image.height),0,0);let dx=left-screenOriginX;
-   if(p.face){const unflipped=document.createElement('canvas');unflipped.width=image.width;unflipped.height=image.height;const u=unflipped.getContext('2d');u.translate(image.width,0);u.scale(-1,1);u.drawImage(image,0,0);g.clearRect(0,0,image.width,image.height);g.drawImage(unflipped,0,0);dx=-dx-image.width;}
+   const g=image.getContext('2d',{willReadFrequently:true});g.putImageData(new ImageData(crop,image.width,image.height),0,0);let dx=left-screenOriginX;
+   if(p.face){const unflipped=document.createElement('canvas');unflipped.width=image.width;unflipped.height=image.height;const u=unflipped.getContext('2d',{willReadFrequently:true});u.translate(image.width,0);u.scale(-1,1);u.drawImage(image,0,0);g.clearRect(0,0,image.width,image.height);g.drawImage(unflipped,0,0);dx=-dx-image.width;}
    return{image,rect:[0,0,image.width,image.height,dx,upper-originY],nativeFrame:p.frame,paletteSets:layer.paletteSets,bodyOnly:body};
   }
    return Object.freeze({fields,stateCodes,base,actor,position,hurtMotion,roundReady,setState,begin,metadata,events,render,capture,read,write,

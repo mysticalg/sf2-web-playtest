@@ -183,6 +183,8 @@
     if(!display)return;const start=performance.now();if(worldFrame){presentWorld();lastMs=performance.now()-start;durations.push(lastMs);if(durations.length>240)durations.shift();frames++;filtered++;return;}if(display.width!==width*scale()||display.height!==height*scale())sizeDisplay();
     if(mode==='original'){
       displayContext.globalCompositeOperation='copy';displayContext.drawImage(native,0,0);displayContext.globalCompositeOperation='source-over';
+    }else if(location.pathname.includes('/ssf2t-ai/')&&mode==='smooth2x'&&window.SF2GPUMMPX?.warmup(scale2x)&&(()=>{const gpu=window.SF2GPUMMPX.render(native,null,scale2x);if(!gpu)return false;displayContext.globalCompositeOperation='copy';displayContext.drawImage(gpu,0,0,width*2,height*2,0,0,width*2,height*2);displayContext.globalCompositeOperation='source-over';validPrevious=false;filtered++;return true;})()){
+      // The shader verifies itself against the same MMPX reference before use.
     }else{
       const rgba=nativeContext.getImageData(0,0,width,height),src=new Uint32Array(rgba.data.buffer,rgba.data.byteOffset,rgba.data.byteLength/4);
       if(!outputImage||outputImage.data.byteLength===0){
@@ -224,5 +226,5 @@
   });
   window.SF2Graphics={beginWorld,finishWorld,clearWorld(){if(worldFrame)validPrevious=false;worldFrame=null;nativeWorldPending=false;},get worldProjection(){return worldFrame?{displayScale:Math.max(2,scale()),sourceWidth:worldFrame.width,sourceHeight:worldFrame.height}:null;},attach,present,setMode,setMotionBlur,resetBlur,get motionBlur(){return motionBlur;},scale2x,acceleratedScale2x,get backend(){return accelerated?'wasm':'javascript';},get wasmFailure(){return wasmFailure;},get mode(){return mode;},get width(){return width;},get height(){return height;},get sourceCanvas(){return logicalCanvas();},get displayCanvas(){return display;},stats,resetStats(){durations.length=0;frames=filtered=cached=lastMs=0;},algorithm:'MMPX 2x cascaded twice',license:'MIT'};
   addEventListener('storage',e=>{if(e.key===blurKey)setMotionBlur(e.newValue||'off');});
-  if(new URLSearchParams(location.search).get('edition')==='ai'&&mode!=='original'){const warm=()=>{window.SF2GPUMMPX?.warmup(scale2x);hudRenderer()?.warmup(scale2x);};if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
+  if(['ai','st','st-ai'].includes(new URLSearchParams(location.search).get('edition'))&&mode!=='original'){const warm=()=>{window.SF2GPUMMPX?.warmup(scale2x);hudRenderer()?.warmup(scale2x);};if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,0);}
 })();

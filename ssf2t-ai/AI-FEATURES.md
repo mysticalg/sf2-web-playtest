@@ -31,3 +31,11 @@ revisions use each file's own SHA256, independently of the WASM revision.
 The AI viewport uses the original camera-bound words initialized from the
 16-stage table at CCCBE/CCDA0. Numeric projection checks cover all16 records;
 this does not certify every expanded layer/perspective join.
+
+Performance increment 174 removes the redundant original framebuffer draw while
+the AI compositor is active, reuses separate world/HUD buffers, avoids temporary
+canvases for bounds-only captures, and caches standby fragment art per appearance.
+Smooth2x uses the existing self-verifying GPU MMPX path when supported, retaining
+the CPU fallback. Native simulation/audio clocks and stock combat are unchanged.
+Measured playback improves substantially on the test RX580 machine; sustained
+60 displayed FPS and all-stage/device performance are not yet certified.

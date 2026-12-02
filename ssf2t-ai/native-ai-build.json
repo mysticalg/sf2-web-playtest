@@ -74,8 +74,8 @@
       "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
     },
     "native-extension.js": {
-      "bytes": 16360,
-      "sha256": "1d2f1d70fca2d541f00f700e3a2b44128e28addfd04abe2bd7f171c791c47047"
+      "bytes": 16658,
+      "sha256": "0e7ae96980c14072a54fddd114c9a80bc4b943710b0829d2434414cb71107f6e"
     },
     "../ai_finishers.js": {
       "bytes": 34060,
@@ -90,16 +90,16 @@
       "sha256": "b2a9c715cab81a010dfd28d5af507a8b190c35e20af87e097923e9892cd20e0f"
     },
     "ai-view.js": {
-      "bytes": 6527,
-      "sha256": "4e79ebf5de52aca3db33771c94a6190f448fa51e5f06b6d402bf2b97b7a7f3d4"
+      "bytes": 6855,
+      "sha256": "63f34ec7ad8fbbeadaa2314ef50891909bdaf54830feea16abdb8351fcd41d89"
     },
     "ai-presentation.js": {
       "bytes": 3154,
       "sha256": "25fba7540730a99f61a5d01afe03eb04d33d296f6101864b9facac2dad4dbbd2"
     },
     "ai-native-finishers.js": {
-      "bytes": 18790,
-      "sha256": "11ee9fa271788ea6c26c422263ce983d4e6a0b07f1d1d81226cbd6c79ab95d09"
+      "bytes": 19147,
+      "sha256": "c3de26e5ebee4fd556ddd7e1ceed0853b6e343150138cd4a41004ec45965829e"
     },
     "ai-audio.js": {
       "bytes": 6857,
