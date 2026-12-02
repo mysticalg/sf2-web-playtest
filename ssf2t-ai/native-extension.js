@@ -43,7 +43,7 @@
   }
   function render({top=0,height=224,side=0,layer='scene',offset=0}={}){const mode={scene:0,stage:1,p1:2,p2:3,hud:4,body1:5,body2:6,scroll1:7,scroll2:8,scroll3:9}[layer];if(mode===undefined)throw RangeError('Unknown native render layer');const ptr=call('render',top,height,side,mode,Math.round(offset));if(!ptr)return null;const width=384+side*2;const sets=(mode===5||mode===6)&&typeof mod._ssf_ai_body_sets==='function'?call('body_sets',mode-5)>>>0:null;return{width,height,top,side,paletteSets:sets===null?null:Array.from({length:32},(_,n)=>n).filter(n=>(sets>>>n)&1),data:new Uint8ClampedArray(mod.HEAPU8.buffer,ptr,width*height*4).slice()};}
   function capture(slot,{top=-192,height=416,side=192,body=false,boundsOnly=false}={}){
-   const p=actor(slot),cameraX=signed(read(0xff8ed4,2))+worldOriginX,cameraY=signed(read(0xff8ed8,2)),offset=Math.round(p.x-cameraX-192);top=Math.max(-512,Math.min(top,Math.floor(199+cameraY-p.y)-224));const layer=render({top,height,side,offset,layer:body?(slot?'body2':'body1'):(slot?'p2':'p1')});if(!layer)return null;let left=layer.width,right=-1,upper=height,lower=-1;
+   if(boundsOnly)side=0;const p=actor(slot),cameraX=signed(read(0xff8ed4,2))+worldOriginX,cameraY=signed(read(0xff8ed8,2)),offset=Math.round(p.x-cameraX-192);top=Math.max(-512,Math.min(top,Math.floor(199+cameraY-p.y)-224));const layer=render({top,height,side,offset,layer:body?(slot?'body2':'body1'):(slot?'p2':'p1')});if(!layer)return null;let left=layer.width,right=-1,upper=height,lower=-1;
    // Palette sets identify the native actor and its objects. Limit the crop to
    // its physical neighbourhood so distant fireballs never become afterimages.
    const screenOriginX=p.x-cameraX+side-offset,originY=239-(p.y+GROUND-cameraY)-top;

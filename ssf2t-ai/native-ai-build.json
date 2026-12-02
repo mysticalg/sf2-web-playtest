@@ -74,8 +74,8 @@
       "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
     },
     "native-extension.js": {
-      "bytes": 16658,
-      "sha256": "0e7ae96980c14072a54fddd114c9a80bc4b943710b0829d2434414cb71107f6e"
+      "bytes": 16679,
+      "sha256": "14703d95ada46189dfca81e8ffa972bd10fe5341ace814ffecf4c19263eb7d89"
     },
     "../ai_finishers.js": {
       "bytes": 34060,

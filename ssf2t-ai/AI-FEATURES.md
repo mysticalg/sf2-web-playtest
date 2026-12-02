@@ -39,3 +39,8 @@ Smooth2x uses the existing self-verifying GPU MMPX path when supported, retainin
 the CPU fallback. Native simulation/audio clocks and stock combat are unchanged.
 Measured playback improves substantially on the test RX580 machine; sustained
 60 displayed FPS and all-stage/device performance are not yet certified.
+
+Increment175 reduces bounds-only raster width without changing the admitted
+body crop. It also skips duplicate presentation on refresh callbacks with no
+native update. Observer-controlled30/60/120/144Hz schedules retain identical
+native updates/state; this is a timing-contract test, not a device FPS guarantee.
