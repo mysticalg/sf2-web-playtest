@@ -51,3 +51,11 @@ clipping and flips.720 same-update comparisons across43 poses match the old
 raster-alpha crop. The sampled production route reaches about57 displayed FPS
 on the test RX580; this is not an all-stage/device or sustained60FPS claim.
 The experimental whole-stage cache is excluded. Stock Super WASM is unchanged.
+
+Increment177 exposes the active AI shortcut catalog in the common Start menu.
+The same catalog drives the guide and exported move list, including guest
+selection; the stock charge/buffer instructions remain stock-only. Keyboard
+Enter now activates the focused menu button/summary rather than always resuming.
+A real-keyboard airborne Guile Flash Kick without charging, guest picker updates,
+Super menu return and CE/WW real menu callbacks were checked. Physical controller
+behavior and every special's contact outcome remain separate coverage.
