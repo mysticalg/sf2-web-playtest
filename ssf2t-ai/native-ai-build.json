@@ -59,8 +59,8 @@
       "sha256": "103c99312795ea33da89110306ed5f20b974eea4dda77f181c84a579c044ba22"
     },
     "ai-corresponding-source.zip": {
-      "bytes": 2766677,
-      "sha256": "63c3e244f7d1246c838847d22f0067a84911b7349feaf31754b2fd6ab6276b0e"
+      "bytes": 2766555,
+      "sha256": "1b6f703ff21b60360a3f385e71f81358c51e6f569fe3241196a6dd5b6487da1e"
     }
   },
   "status": "incremental release; broader AI transfer remains in progress",
@@ -70,52 +70,52 @@
   "nativeSubstepChecks": "12 both-slot normal fixtures: original contacts/completion, board frame/timer/audio count invariant, disabled rejects",
   "modules": {
     "ssf2t-ai-native.js": {
-      "bytes": 19650,
-      "sha256": "206e64c96b6672878f6e01f40d4ccf5c2afb297574cbb66b697594d04c61fc58"
+      "bytes": 19648,
+      "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
     },
     "native-extension.js": {
-      "bytes": 16432,
-      "sha256": "1d6f6555bdf5ad59a2833bdcaa9a146090e3dbf10efb92929c8c5b0862128af4"
+      "bytes": 16360,
+      "sha256": "1d2f1d70fca2d541f00f700e3a2b44128e28addfd04abe2bd7f171c791c47047"
     },
     "../ai_finishers.js": {
-      "bytes": 34359,
-      "sha256": "4f9bdc95a8262b6442181141d815d4188628d95094cc1554e240e57841227033"
+      "bytes": 34060,
+      "sha256": "d55cb70a2fc6f99d690753530029ed403fae87a2242ad67500e5e267026b6e77"
     },
     "ai-edition.js": {
       "bytes": 9067,
       "sha256": "73d1d6653d9ed299e41eb87c084982dd717aa5ad035b4a0572ebdc2e361ec6e2"
     },
     "ai-guests.js": {
-      "bytes": 29307,
-      "sha256": "81b95adf5c7eefc7fff03716bc64a52ddbdfd6e9693a12ce5cda13e879f22709"
+      "bytes": 29162,
+      "sha256": "b2a9c715cab81a010dfd28d5af507a8b190c35e20af87e097923e9892cd20e0f"
     },
     "ai-view.js": {
-      "bytes": 6577,
-      "sha256": "d47a12fa62ca6cab8176b5c8b4e9c4d79978e307d9d0feab3825a523a98d154d"
+      "bytes": 6527,
+      "sha256": "4e79ebf5de52aca3db33771c94a6190f448fa51e5f06b6d402bf2b97b7a7f3d4"
     },
     "ai-presentation.js": {
       "bytes": 3154,
       "sha256": "25fba7540730a99f61a5d01afe03eb04d33d296f6101864b9facac2dad4dbbd2"
     },
     "ai-native-finishers.js": {
-      "bytes": 18887,
-      "sha256": "e17b7621e14a50a43095c52ff98169f2e99d156a3c0b834f852bf8a8cbc1d6ee"
+      "bytes": 18790,
+      "sha256": "11ee9fa271788ea6c26c422263ce983d4e6a0b07f1d1d81226cbd6c79ab95d09"
     },
     "ai-audio.js": {
       "bytes": 6857,
       "sha256": "3cfcd6742ca171b555f150d7465bd4f8fc8de13c42f4842c8d18225401dd52fa"
     },
     "native-actions.js": {
-      "bytes": 9766,
-      "sha256": "2fae20260b7d8c971df4bb1eb547f93b714ccc49df144b251b874b0b3552e6cf"
+      "bytes": 9675,
+      "sha256": "b74d61557b84da1379443d6a543f8387bfc146055f6357f4e15dae8ef2cca874"
     },
     "native-variants.js": {
-      "bytes": 99905,
-      "sha256": "5e9a9d8d513e3d93bc375610025969e91d47aa57c5a9bb8d1c67b9912bc1f88b"
+      "bytes": 99855,
+      "sha256": "b221e604693f3b0c1ca1a7a2d62615a21c1a8a52cc0859a617043ddfaf0e6d72"
     },
     "../ai_finisher_tunnel.js": {
-      "bytes": 4366,
-      "sha256": "66201b723638d911db7d74046cd7e069706111c072fd0949af1883f7c3678c25"
+      "bytes": 4336,
+      "sha256": "3281eb04d147d51a0303990d0c1361fe0723e5c2600608e17e084f2bf906ccf5"
     }
   },
   "verificationScope": {
