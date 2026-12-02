@@ -51,8 +51,8 @@
   },
   "artifacts": {
     "ssf2t-ai-native.js": {
-      "bytes": 19650,
-      "sha256": "206e64c96b6672878f6e01f40d4ccf5c2afb297574cbb66b697594d04c61fc58"
+      "bytes": 19648,
+      "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
     },
     "ssf2t-ai-native.wasm": {
       "bytes": 15522564,
@@ -124,5 +124,6 @@
     "airSpecials": "260 new-form admissions,186 old/Akuma admission diagnostics and27 focused full-floor recoveries; not all air-hit outcomes",
     "sharedControls": "122880 pure equivalence cases and4 CE interactive combo routes",
     "camera": "Original16-stage camera table;28800 pure bounds rows and sampled actual view; full visual stage coverage remains open"
-  }
+  },
+  "browserJsCanonicalization": "Compiler-generated JS uses LF for publication; only CRLF line endings are normalized. WASM is byte-identical to the tested build."
 }
