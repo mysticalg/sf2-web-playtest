@@ -51,16 +51,16 @@
   },
   "artifacts": {
     "ssf2t-ai-native.js": {
-      "bytes": 19648,
-      "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
+      "bytes": 19712,
+      "sha256": "e369545f2d6021faa382fa53c8caae0476ca4c8015b0e58430b46a90f3974fe6"
     },
     "ssf2t-ai-native.wasm": {
-      "bytes": 15522564,
-      "sha256": "103c99312795ea33da89110306ed5f20b974eea4dda77f181c84a579c044ba22"
+      "bytes": 15523751,
+      "sha256": "536a24fdcf0eb76716edf93527686b04fbcb4212518a6d8ea03ac6d5126d19f6"
     },
     "ai-corresponding-source.zip": {
-      "bytes": 2766555,
-      "sha256": "1b6f703ff21b60360a3f385e71f81358c51e6f569fe3241196a6dd5b6487da1e"
+      "bytes": 2767685,
+      "sha256": "b6b1f6fad53916750011e819d50be9f5fcaec3b27e5f1b1cd29330105637b5da"
     }
   },
   "status": "incremental release; broader AI transfer remains in progress",
@@ -70,12 +70,12 @@
   "nativeSubstepChecks": "12 both-slot normal fixtures: original contacts/completion, board frame/timer/audio count invariant, disabled rejects",
   "modules": {
     "ssf2t-ai-native.js": {
-      "bytes": 19648,
-      "sha256": "51b98f33b87023669019e9c394656fc70825de7f2e5d0e551d48b38a3a26c970"
+      "bytes": 19712,
+      "sha256": "e369545f2d6021faa382fa53c8caae0476ca4c8015b0e58430b46a90f3974fe6"
     },
     "native-extension.js": {
-      "bytes": 16679,
-      "sha256": "14703d95ada46189dfca81e8ffa972bd10fe5341ace814ffecf4c19263eb7d89"
+      "bytes": 17073,
+      "sha256": "fb7b6b869004f9142271e160a5c45c929412108e8728eb4f5a2bbd554ff0b1a3"
     },
     "../ai_finishers.js": {
       "bytes": 34060,
@@ -90,8 +90,8 @@
       "sha256": "b2a9c715cab81a010dfd28d5af507a8b190c35e20af87e097923e9892cd20e0f"
     },
     "ai-view.js": {
-      "bytes": 6855,
-      "sha256": "63f34ec7ad8fbbeadaa2314ef50891909bdaf54830feea16abdb8351fcd41d89"
+      "bytes": 6879,
+      "sha256": "d089c50af8b92c832ae00ea50e6041b267cc537b0b91bf5ffac95d573fc49426"
     },
     "ai-presentation.js": {
       "bytes": 3154,
@@ -123,7 +123,8 @@
     "fullCombos": "Controlled Ryu/Ken/Guile/Haggar fixtures; opposite slot; fresh inserted normal/special; not every roster/matchup",
     "airSpecials": "260 new-form admissions,186 old/Akuma admission diagnostics and27 focused full-floor recoveries; not all air-hit outcomes",
     "sharedControls": "122880 pure equivalence cases and4 CE interactive combo routes",
-    "camera": "Original16-stage camera table;28800 pure bounds rows and sampled actual view; full visual stage coverage remains open"
+    "camera": "Original16-stage camera table;28800 pure bounds rows and sampled actual view; full visual stage coverage remains open",
+    "bodyBounds": "720 original raster-alpha comparisons/43poses,18 state/audio/logical-pixel replay samples,70-contact full combo; not exhaustive roster/device performance"
   },
   "browserJsCanonicalization": "Compiler-generated JS uses LF for publication; only CRLF line endings are normalized. WASM is byte-identical to the tested build."
 }

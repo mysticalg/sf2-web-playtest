@@ -44,3 +44,10 @@ Increment175 reduces bounds-only raster width without changing the admitted
 body crop. It also skips duplicate presentation on refresh callbacks with no
 native update. Observer-controlled30/60/120/144Hz schedules retain identical
 native updates/state; this is a timing-contract test, not a device FPS guarantee.
+
+Increment176 reads exact opaque body bounds directly from the same original OAM
+owner tiles and bitplane graphics as the raster reference, retaining capture-window
+clipping and flips.720 same-update comparisons across43 poses match the old
+raster-alpha crop. The sampled production route reaches about57 displayed FPS
+on the test RX580; this is not an all-stage/device or sustained60FPS claim.
+The experimental whole-stage cache is excluded. Stock Super WASM is unchanged.

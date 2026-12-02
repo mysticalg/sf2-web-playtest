@@ -20,7 +20,7 @@
   function reset(){current=locked=last=null;sceneKey=null;captureCache.fill(null);}
   function baseline(){return current?{...current}:null;}
   function project(point,view=current){if(!view)return null;return{x:W/2+(point.x-view.cx)*view.zoom,y:H/2-(point.y-view.cy)*view.zoom};}
-  function nativeBounds(slot,tick){const p=ext.actor(slot),saved=captureCache[slot],same=saved?.frame===p.frame&&saved?.face===p.face,refresh=same&&saved.pending&&Number.isFinite(tick)&&tick>saved.tick;let art=same&&!refresh?saved.art:null;if(!art){art=ext.capture(slot,{body:true,boundsOnly:true});captureCache[slot]={frame:p.frame,face:p.face,art,tick,pending:!same};}if(!art)return null;const r=art.rect,left=p.x+(p.face?-r[4]-r[2]:r[4]);return{left,right:left+r[2],high:p.y-r[5],low:p.y-r[5]-r[3]};}
+  function nativeBounds(slot,tick){const p=ext.actor(slot),saved=captureCache[slot],same=saved?.frame===p.frame&&saved?.face===p.face,refresh=same&&saved.pending&&Number.isFinite(tick)&&tick>saved.tick;let art=same&&!refresh?saved.art:null;if(!art){art=ext.bodyBounds?.(slot)||ext.capture(slot,{body:true,boundsOnly:true});captureCache[slot]={frame:p.frame,face:p.face,art,tick,pending:!same};}if(!art)return null;const r=art.rect,left=p.x+(p.face?-r[4]-r[2]:r[4]);return{left,right:left+r[2],high:p.y-r[5],low:p.y-r[5]-r[3]};}
   function layer(name,view,camera){
    const sourceLeft=view.cx-W/(2*view.zoom)-camera.x,sourceRight=view.cx+W/(2*view.zoom)-camera.x,side=Math.max(0,Math.ceil(-sourceLeft),Math.ceil(sourceRight-W)),centreY=199+camera.y-view.cy,top=Math.floor(centreY-H/(2*view.zoom)),height=Math.ceil(H/view.zoom)+2;
    const data=ext.render({top,height,side,layer:name});if(!data)return;
