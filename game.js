@@ -3248,7 +3248,7 @@ const FRMS=1000/59.637;  /* CPS1 vertical refresh (59.637Hz), the arcade game sp
 
 function loop(now){if(window.SF2.freeze){last=now;requestAnimationFrame(loop);return;}accum+=Math.min(250,now-last);last=now;let advanced=false;while(accum>=FRMS){step();accum-=FRMS;advanced=true;}if(!aiEnabled()||advanced)render();requestAnimationFrame(loop);}
 
-window.SF2={get online(){return netActive;},renderStats:()=>({active:[aiWorldWidth,aiWorldHeight],capacity:[aiWorldSurface.width,aiWorldSurface.height],worldAllocations:aiWorldAllocations}),pause(){if(netActive)return;CONTROL.paused=true;clearinput();},resume:resumeGame,select:nativeSelect,restart(){resumeGame();resetmatch();},menuTitle(){resumeGame();go('title');},setSound(on){muted=!on;SF2Turbo.savePreferences({sound:!muted});audioInit();if(MG)MG.gain.value=muted?0:1;return !muted;},get sound(){return !muted;},suspendForTurbo(){aiClearPreparedLighting();G.TurboResumeAudio=AC?.state==='running';clearinput();SF2.freeze=1;AC?.suspend().catch(()=>{});},resumeFromTurbo(){clearinput();CONTROL.paused=false;G.menu=4;G.st=0;SF2.freeze=0;if(G.TurboResumeAudio)AC?.resume().catch(()=>{});delete G.TurboResumeAudio;},health:{alive:hpAlive,damage:hpDamage},VER,setEdition,get edition(){return VER.edition;},aiRoom,aiViewWidth,get paused(){return CONTROL.paused;},clearInput:clearinput,boxw,setver,get FIA(){return FIA},get FI(){return FI},get IDEL(){return IDEL},set IDEL(v){IDEL=v;IQ.length=0},music,LVL,musOpts,MUSC,STM,get SN(){return SN},D,G,P,startfight,step,render,resetmatch,down,pads,snd,audioInit,SB,startarcade,matchend,bonusinit,get RK(){return RK},get cmdlog(){return G.cmdlog},soundStats};
+window.SF2={prepareTurboAI,get online(){return netActive;},renderStats:()=>({active:[aiWorldWidth,aiWorldHeight],capacity:[aiWorldSurface.width,aiWorldSurface.height],worldAllocations:aiWorldAllocations}),pause(){if(netActive)return;CONTROL.paused=true;clearinput();},resume:resumeGame,select:nativeSelect,restart(){resumeGame();resetmatch();},menuTitle(){resumeGame();go('title');},setSound(on){muted=!on;SF2Turbo.savePreferences({sound:!muted});audioInit();if(MG)MG.gain.value=muted?0:1;return !muted;},get sound(){return !muted;},suspendForTurbo(){aiClearPreparedLighting();G.TurboResumeAudio=AC?.state==='running';clearinput();SF2.freeze=1;AC?.suspend().catch(()=>{});},resumeFromTurbo(){clearinput();CONTROL.paused=false;G.menu=4;G.st=0;SF2.freeze=0;if(G.TurboResumeAudio)AC?.resume().catch(()=>{});delete G.TurboResumeAudio;},health:{alive:hpAlive,damage:hpDamage},VER,setEdition,get edition(){return VER.edition;},aiRoom,aiViewWidth,get paused(){return CONTROL.paused;},clearInput:clearinput,boxw,setver,get FIA(){return FIA},get FI(){return FI},get IDEL(){return IDEL},set IDEL(v){IDEL=v;IQ.length=0},music,LVL,musOpts,MUSC,STM,get SN(){return SN},D,G,P,startfight,step,render,resetmatch,down,pads,snd,audioInit,SB,startarcade,matchend,bonusinit,get RK(){return RK},get cmdlog(){return G.cmdlog},soundStats};
 AI_FINISHERS=window.SF2AIFINISHERS?.bindSF2()||null;
 window.SF2CESTAGEANIMATIONS?.setSound(sfxc);
 
@@ -3296,6 +3296,14 @@ SF2.net={
 };
 
 
+
+async function prepareTurboAI(){
+  await Promise.all([SF2AIDamnd.ready,SF2AIFF.ready,SF2AIHeroes.ready,SF2AIWEATHER.ready,SF2AIATMOSPHERE.ready,SF2AIEVIL.ready]);
+  if(!VER.ce)loadce();const deadline=performance.now()+90000;
+  while(VER.loading!==2){if(VER.loading===3||performance.now()>deadline)throw Error('AI fighter assets could not load');await new Promise(r=>setTimeout(r,25));}
+  if(window.SF2AIEvilKenData&&window.SF2AIEvilKen&&!SF2AIEvilKen.ready)await SF2AIEvilKen.register(SF2AIEvilKenData,{native:VER.ce.f[4],makeAlt:altatlas});
+  return{fighters:VER.ce.f,profiles:JSON.parse(JSON.stringify(AI_PROFILES))};
+}
 
 async function setEdition(id,options={}){aiClearPreparedLighting();
 

@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "kind": "native-ai-extension-build",
+  "sourceBase": "5726497",
+  "standardBinaryModified": false,
+  "hooks": {
+    "native_028.cpp": [
+      "0x863e0"
+    ],
+    "native_007.cpp": [
+      "0x7afba",
+      "0x79cdc",
+      "0x7a2ac"
+    ],
+    "native_001.cpp": [
+      "0x4a58",
+      "0x4a9a",
+      "0x4a9c",
+      "0x4a9e",
+      "0x4c88",
+      "0x4cb4",
+      "0x48fe",
+      "0x4912",
+      "0x49a2",
+      "0x49b8",
+      "0x4d96",
+      "0x4df2",
+      "0x4eaa",
+      "0x4ec4"
+    ],
+    "native_011.cpp": [
+      "0xbf662",
+      "0xbf558",
+      "0xbe580",
+      "0xbeb0e",
+      "0xbe646",
+      "0xbeba6",
+      "0xbe678",
+      "0xbebda"
+    ],
+    "native_023.cpp": [
+      "0x782d4"
+    ],
+    "native_024.cpp": [
+      "0x7bc12",
+      "0x7ab2e",
+      "0x7ab58",
+      "0x7ab62",
+      "0x7ab8e"
+    ]
+  },
+  "artifacts": {
+    "ssf2t-ai-native.js": {
+      "bytes": 19650,
+      "sha256": "206e64c96b6672878f6e01f40d4ccf5c2afb297574cbb66b697594d04c61fc58"
+    },
+    "ssf2t-ai-native.wasm": {
+      "bytes": 15522564,
+      "sha256": "103c99312795ea33da89110306ed5f20b974eea4dda77f181c84a579c044ba22"
+    },
+    "ai-corresponding-source.zip": {
+      "bytes": 2766677,
+      "sha256": "63c3e244f7d1246c838847d22f0067a84911b7349feaf31754b2fd6ab6276b0e"
+    }
+  },
+  "status": "incremental release; broader AI transfer remains in progress",
+  "newExports": [
+    "ssf_ai_combo_step"
+  ],
+  "nativeSubstepChecks": "12 both-slot normal fixtures: original contacts/completion, board frame/timer/audio count invariant, disabled rejects",
+  "modules": {
+    "ssf2t-ai-native.js": {
+      "bytes": 19650,
+      "sha256": "206e64c96b6672878f6e01f40d4ccf5c2afb297574cbb66b697594d04c61fc58"
+    },
+    "native-extension.js": {
+      "bytes": 16432,
+      "sha256": "1d6f6555bdf5ad59a2833bdcaa9a146090e3dbf10efb92929c8c5b0862128af4"
+    },
+    "../ai_finishers.js": {
+      "bytes": 34359,
+      "sha256": "4f9bdc95a8262b6442181141d815d4188628d95094cc1554e240e57841227033"
+    },
+    "ai-edition.js": {
+      "bytes": 9067,
+      "sha256": "73d1d6653d9ed299e41eb87c084982dd717aa5ad035b4a0572ebdc2e361ec6e2"
+    },
+    "ai-guests.js": {
+      "bytes": 29307,
+      "sha256": "81b95adf5c7eefc7fff03716bc64a52ddbdfd6e9693a12ce5cda13e879f22709"
+    },
+    "ai-view.js": {
+      "bytes": 6577,
+      "sha256": "d47a12fa62ca6cab8176b5c8b4e9c4d79978e307d9d0feab3825a523a98d154d"
+    },
+    "ai-presentation.js": {
+      "bytes": 3154,
+      "sha256": "25fba7540730a99f61a5d01afe03eb04d33d296f6101864b9facac2dad4dbbd2"
+    },
+    "ai-native-finishers.js": {
+      "bytes": 18887,
+      "sha256": "e17b7621e14a50a43095c52ff98169f2e99d156a3c0b834f852bf8a8cbc1d6ee"
+    },
+    "ai-audio.js": {
+      "bytes": 6857,
+      "sha256": "3cfcd6742ca171b555f150d7465bd4f8fc8de13c42f4842c8d18225401dd52fa"
+    },
+    "native-actions.js": {
+      "bytes": 9766,
+      "sha256": "2fae20260b7d8c971df4bb1eb547f93b714ccc49df144b251b874b0b3552e6cf"
+    },
+    "native-variants.js": {
+      "bytes": 99905,
+      "sha256": "5e9a9d8d513e3d93bc375610025969e91d47aa57c5a9bb8d1c67b9912bc1f88b"
+    },
+    "../ai_finisher_tunnel.js": {
+      "bytes": 4366,
+      "sha256": "66201b723638d911db7d74046cd7e069706111c072fd0949af1883f7c3678c25"
+    }
+  },
+  "verificationScope": {
+    "nativeNormals": "12 both-slot original-controller substep fixtures; real contacts/completion, frame/timer/audio-count invariance",
+    "fullCombos": "Controlled Ryu/Ken/Guile/Haggar fixtures; opposite slot; fresh inserted normal/special; not every roster/matchup",
+    "airSpecials": "260 new-form admissions,186 old/Akuma admission diagnostics and27 focused full-floor recoveries; not all air-hit outcomes",
+    "sharedControls": "122880 pure equivalence cases and4 CE interactive combo routes",
+    "camera": "Original16-stage camera table;28800 pure bounds rows and sampled actual view; full visual stage coverage remains open"
+  }
+}

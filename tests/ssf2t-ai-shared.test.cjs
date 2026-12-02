@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../ssf2t-ai'),proof=JSON.parse(fs.readFileSync(path.join(root,'native-ai-build.json'),'utf8')),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+for(const group of ['artifacts','modules'])for(const[name,record]of Object.entries(proof[group])){const p=path.resolve(root,name);assert(p.startsWith(path.resolve(root,'..')+path.sep),'Revision outside browser tree');const bytes=fs.readFileSync(p);assert.equal(bytes.length,record.bytes,name+' size');assert.equal(hash(bytes),record.sha256,name+' SHA256');}
+const ai=new WebAssembly.Module(fs.readFileSync(path.join(root,'ssf2t-ai-native.wasm'))),stock=new WebAssembly.Module(fs.readFileSync(path.join(root,'ssf2t-native.wasm')));assert(WebAssembly.Module.exports(ai).some(e=>e.name==='ssf_ai_combo_step'),'AI normal substep export');assert(!WebAssembly.Module.exports(stock).some(e=>e.name==='ssf_ai_combo_step'),'Stock binary remains separate');
+const allow=JSON.parse(fs.readFileSync(path.join(root,'deployment-allowlist.json'),'utf8'));for(const n of Object.keys(proof.artifacts))assert(allow.files.includes(n),'Unpublished artifact '+n);for(const n of Object.keys(proof.modules).filter(n=>!n.startsWith('../')))assert(allow.files.includes(n),'Unpublished module '+n);
+console.log(JSON.stringify({artifacts:Object.keys(proof.artifacts).length,moduleRevisions:Object.keys(proof.modules).length,aiExport:true,stockSeparate:true,allowlist:true}));

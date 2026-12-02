@@ -21,7 +21,21 @@
     "bundled-assets.js",
     "asset-loader.js",
     "native-assets.pack",
-    "gamepads.js"
+    "gamepads.js",
+    "ai-edition.js",
+    "ai-guests.js",
+    "ai-view.js",
+    "ai-presentation.js",
+    "ai-native-finishers.js",
+    "ai-audio.js",
+    "native-actions.js",
+    "native-variants.js",
+    "native-extension.js",
+    "native-ai-build.json",
+    "ssf2t-ai-native.js",
+    "ssf2t-ai-native.wasm",
+    "ai-corresponding-source.zip",
+    "AI-FEATURES.md"
   ],
   "neverCopy": [
     "private/",
@@ -32,6 +46,6 @@
     "ssf2t.zip",
     "opcode dumps"
   ],
-  "totalBytesWithoutThisManifest": 28959948,
+  "totalBytesWithoutThisManifest": 47482262,
   "assetPackage": "Verified prepared runtime regions; original ZIP archives remain excluded."
 }

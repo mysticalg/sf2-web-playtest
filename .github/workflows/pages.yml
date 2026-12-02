@@ -56,9 +56,11 @@ jobs:
       - name: Stamp release metadata and browser asset revisions
         run: |
           node tests/finisher-combo-plan.test.cjs
+          cp ssf2t-ai/ai-edition.js ssf2t-ai/ai-guests.js ssf2t-ai/ai-view.js ssf2t-ai/ai-presentation.js ssf2t-ai/ai-native-finishers.js ssf2t-ai/ai-audio.js ssf2t-ai/native-actions.js ssf2t-ai/native-variants.js ssf2t-ai/native-extension.js ssf2t-ai/native-ai-build.json ssf2t-ai/ssf2t-ai-native.js ssf2t-ai/ssf2t-ai-native.wasm ssf2t-ai/ai-corresponding-source.zip ssf2t-ai/AI-FEATURES.md _site/ssf2t-ai/
           node tests/ssf2t-gamepads.test.cjs
           node tests/turbo-assets.test.cjs
           node tests/ssf2t-ai-combat.test.cjs
+          node tests/ssf2t-ai-shared.test.cjs
           node tests/ssf2t-shortcuts.test.cjs
           node tests/ssf2t-audio-stream.test.cjs
             node tests/ai-victory-quotes.test.cjs

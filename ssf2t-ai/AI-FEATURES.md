@@ -1,0 +1,33 @@
+# Super Turbo AI shared-engine transfer
+
+This is an incremental integration, not complete parity with CE AI Edition.
+The original Super Turbo binary and normal edition remain separate and unchanged.
+
+The AI route uses the shared CE death-combo engine, including progressive normal
+acceleration, queued player moves, single-colour trails, body fragments and the
+travelling tunnel. Its combat adapter admits original Super controllers directly:
+shortcut specials bypass charging and can start in the air. Source multihit
+windows stay native. The common menu, sound preference, screen size, smoothing
+and motion blur continue to apply to both Super editions.
+
+Controlled local checks for this increment include full Ryu/Ken/Guile sequences; both player slots;
+Ken's six-hit heavy hurricane finish; inserted normal plus two-hit Dragon Punch;
+all new-form airborne action admissions; focused old Honda/Dhalsim recovery; and
+Haggar's full sequence through native collision, holds and final lariat.
+These controlled fixtures use explicit placement/HP setup and simulated inputs.
+They do not establish every matchup, ordinary full Arcade run, physical controller
+or hardware performance. Publication and actual hosted checks are separate gates.
+
+Expanded guest identity/colour selection uses the existing FF/hero controllers.
+Only source-bound final-contact move families are eligible as finisher choices;
+other moves remain usable in ordinary combat while their final-component adapters
+are completed. Multi-projectile guest finishers, additional native injuries,
+Possessed Ken heat/portrait details, expanded native stage coverage/cloud masks,
+online Super versus and exhaustive roster/move tests remain unfinished.
+
+The matching AI-only native source is in ai-corresponding-source.zip. Module
+revisions use each file's own SHA256, independently of the WASM revision.
+
+The AI viewport uses the original camera-bound words initialized from the
+16-stage table at CCCBE/CCDA0. Numeric projection checks cover all16 records;
+this does not certify every expanded layer/perspective join.

@@ -9,28 +9,29 @@
  const kinds={head:[8,0,4],body:[9,2,4],legs:[10,4,4],attack:[12,6,16],push:[13,8,4]};
  const s8=n=>(n&255)<<24>>24,s16=n=>(n&65535)<<16>>16;
  const rom=(n,bytes=2)=>Number.isInteger(n)&&n>=0x100&&n+bytes<=0x400000;
+ const data=(api,n,bytes)=>rom(n,bytes)||api.aiExtension?.enabled&&n>=0xa00000&&n+bytes<=0xa10000;
  const read32=(api,address)=>(api.read(address,2)*65536+api.read(address+2,2))>>>0;
  function box(api,base,kind,frame=read32(api,base+0x1a),tables=read32(api,base+0x34)){
   const [index,table,size]=kinds[kind];
-  if(!rom(frame,24)||!rom(tables,10)||(frame&1)||(tables&1))return null;
+  if(!data(api,frame,24)||!data(api,tables,10)||(frame&1)||(tables&1))return null;
   const which=api.read(frame+index,1);if(!which)return null;
-  const address=tables+s16(api.read(tables+table,2))+which*size;if(!rom(address,size))return null;
+  const address=tables+s16(api.read(tables+table,2))+which*size;if(!data(api,address,size))return null;
   let across=s8(api.read(address,1));const up=s8(api.read(address+1,1)),rx=s8(api.read(address+2,1)),ry=s8(api.read(address+3,1));
   if(rx<=0||ry<=0)return null;
   if(kind==='attack'&&(api.read(address+5,1)&128))across=-api.read(address+5,1);
-  return{x:s16(api.read(base+6,2))+(api.read(base+0x12,1)?-across:across),y:s16(api.read(base+10,2))+up,rx,ry,address};
+  return{x:s16(api.read(base+6,2))+(api.aiExtension?.origin?.()||0)+(api.read(base+0x12,1)?-across:across),y:s16(api.read(base+10,2))+up,rx,ry,address};
  }
  function project(point,camera){return{x:point.x-camera.x,y:239-(point.y-camera.y)};}
  function snapshot(api){
   const state=api.state();if(!state?.ready)return null;
-  const camera={x:s16(api.read(0xff8ed4,2)),y:s16(api.read(0xff8ed8,2))};
+  const camera={x:s16(api.read(0xff8ed4,2))+(api.aiExtension?.origin?.()||0),y:s16(api.read(0xff8ed8,2))};
   const players=state.players.map((p,i)=>{
    const base=BASE+i*STRIDE,fighting=api.read(base+2,1)===2,boxes={},frame=read32(api,base+0x1a),tables=read32(api,base+0x34);
    if(fighting)for(const kind of Object.keys(kinds))boxes[kind]=box(api,base,kind,frame,tables);
    const face=!!api.read(base+0x12,1),head=boxes.head;
    // Inside the native head collider: front/lower face, never a guessed stage position.
    const mouth=head?{x:head.x+(face?1:-1)*head.rx*.6,y:head.y-head.ry*.35}:null;
-   return{...p,slot:i,base,fighting,face,x:s16(api.read(base+6,2)),y:s16(api.read(base+10,2)),guarded:!!api.read(base+0x49,1),hitStop:api.read(base+0x47,1),frame,boxes,mouth};
+   return{...p,maxHP:p.maxHP??api.aiExtension?.maxHP?.(i)??144,slot:i,base,fighting,face,x:s16(api.read(base+6,2))+(api.aiExtension?.origin?.()||0),y:s16(api.read(base+10,2)),guarded:!!api.read(base+0x49,1),hitStop:api.read(base+0x47,1),frame,boxes,mouth};
   });
   return{frame:state.frame,game:state.gameStep,phase:state.matchStep,stage:state.stage,playersIn:state.playersIn,camera,players,active:state.gameStep===4&&state.matchStep===10&&state.playersIn>0};
  }
@@ -68,7 +69,7 @@
     if(e.blocked){stats.blocked++;continue;}stats.hits++;
     const actor=s.players[e.slot];emit(e.origin,Math.min(36,5+Math.ceil(e.damage*.65)+(e.special?8:0)),actor.face?-1:1,e.special||e.damage>=14?1.4:1);
    }
-   if(s.active)for(const actor of s.players)if(actor.hp>=0&&actor.hp<=144*.2&&actor.mouth&&s.frame-lastDrip[actor.slot]>=8){lastDrip[actor.slot]=s.frame;emit(actor.mouth,1,0,1,true);stats.drips++;}
+   if(s.active)for(const actor of s.players)if(actor.hp>=0&&actor.hp<=actor.maxHP*.2&&actor.mouth&&s.frame-lastDrip[actor.slot]>=8){lastDrip[actor.slot]=s.frame;emit(actor.mouth,1,0,1,true);stats.drips++;}
    for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy-=.19;p.life--;if(p.y<=GROUND){stains.push({x:p.x,size:p.size,color:p.color});stats.landed++;p.life=0;}}
    particles=particles.filter(p=>p.life>0);if(stains.length>limits.stains)stains.splice(0,stains.length-limits.stains);
   }
@@ -79,7 +80,8 @@
    for(const p of particles){const q=project(p,scene.camera);ctx.globalAlpha=Math.min(1,p.life/20);ctx.fillStyle=p.color;ctx.fillRect(Math.round(q.x),Math.round(q.y),p.size,p.size);}
    ctx.restore();
   }
-  return{step,draw,reset,setEnabled(value){enabled=!!value;reset();},info:()=>({enabled,frame:lastFrame,particles:particles.length,stains:stains.length,limits:{...limits},...stats}),snapshot:()=>scene};
+  function drawWorld(ctx){if(!enabled||!scene||scene.game!==4||!scene.playersIn)return;ctx.save();ctx.imageSmoothingEnabled=false;for(const p of stains){ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),0,p.size+1,1);}for(const p of particles){ctx.globalAlpha=Math.min(1,p.life/20);ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),Math.round(-(p.y-GROUND)),p.size,p.size);}ctx.restore();}
+  return{step,draw,drawWorld,reset,setEnabled(value){enabled=!!value;reset();},info:()=>({enabled,frame:lastFrame,particles:particles.length,stains:stains.length,limits:{...limits},...stats}),snapshot:()=>scene};
  }
  root.SSF2TAICombat=Object.freeze({BASE,STRIDE,GROUND,snapshot,box,project,createObserver,createEffects});
 })(typeof window==='undefined'?globalThis:window);

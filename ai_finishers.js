@@ -290,5 +290,10 @@ window.SF2AIFINISHERS=(()=>{
   function view(){return state?{winner:state.winner,victim:state.victim,phase:state.phase,age:context().tick-state.started,completed:state.completed,completedAt:state.completedAt??null}:null;}
   return{offer,request,input,notify,step,art,draw,clear,info,view,active,blocksRound,fragmentBounds,trailState,sourceArt:actor=>state?.prepared&&state.removed.size>0&&actor.i===state.victim&&!['ready','prompt'].includes(state.phase)?state.victimPose:null,hidden:actor=>!!state?.finalStrike&&actor.i===state.victim,owns:actor=>active()&&!!state&&[state.winner,state.victim].includes(actor.i),isVictim:actor=>active()&&!!state&&state.victim===actor.i,retained:()=>!!state?.completed};
  }
- return{VERSION,LIMITS,PARTS,BUTTONS,comboPlan,comboPace,create,partition,paintPart};
+ function actorControlKeys(p,{special=false,keys=0}={}){
+  if(special&&p.aiProfile==='andore'&&p.AIFFHold){const hold=p.AIFFHold;if(hold.pulses>=2&&!hold.airborne)keys=4;else if(hold.airborne&&hold.airAge>=12)keys=16;}
+  if(special&&p.AIHeroGrab){const grab=p.AIHeroGrab;if(grab.phase==='hold'&&grab.age>=32)keys=4;else if(grab.phase==='jump'&&!grab.pile&&grab.airAge>=10)keys=16;}
+  return keys;
+ }
+ return{VERSION,LIMITS,PARTS,BUTTONS,comboPlan,comboPace,create,actorControlKeys,partition,paintPart};
 })();
