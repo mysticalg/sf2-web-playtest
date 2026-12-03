@@ -47,3 +47,5 @@ After the second connected hit and each later hit, the grounded defender has an 
 The six-button and special-cancel rules also apply to confirmed bonus-object contacts on the car, barrel and drum stages. Car clanks do not count as hits. The bonus chain clears after eighty frames without an object contact or on reset. Damnd retains his own body artwork and name during bonus stages. AI drum spacing allows short follow-up strikes to reach the objects; faithful WW/CE spacing stays unchanged.
 
 [Buy me a coffee](https://buymeacoffee.com/dhooksterm)
+
+Donate with crypto — Solana (SOL): `G7UcLGoFL8fMuJk1D2eHBCtX8sLYedLZygg4kmK9Kwuw`
