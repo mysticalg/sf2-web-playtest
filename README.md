@@ -45,3 +45,5 @@ Run `node tests/ai-chain.test.cjs` for all 720 six-button permutations across tw
 After the second connected hit and each later hit, the grounded defender has an eight-frame window to enter a valid special. Both normal special motions and the AI Edition two-button shortcuts work. A successful breaker ends the attacking chain, launches the chosen special and grants twelve frames of startup protection. A COMBO BREAK notice confirms success. Late presses, buttons held before the hit, ordinary attack taps and unavailable specials do not break a combo. Harder CPU opponents can attempt timed breakers too.
 
 The six-button and special-cancel rules also apply to confirmed bonus-object contacts on the car, barrel and drum stages. Car clanks do not count as hits. The bonus chain clears after eighty frames without an object contact or on reset. Damnd retains his own body artwork and name during bonus stages. AI drum spacing allows short follow-up strikes to reach the objects; faithful WW/CE spacing stays unchanged.
+
+[Buy me a coffee](https://buymeacoffee.com/dhooksterm)
